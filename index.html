@@ -273,7 +273,7 @@ const jeeps = {}, status = {};
 let me = null, manualMode = false;
 let pinged = null, pendingPing = null, road = null;
 let boarded = null, boardSpot = null, boardedAt = null, boardFromMe = false, boardMarker = null;
-let plan = null, planLines = [], planHtml = '';
+let plan = null, planLines = [], planHtml = ''; let onlyMine = false;   // "I'm going there": show only jeepneys that serve the searched destination
 let routesLoading = false, routesPct = 100, rbHideTimer = null;
 
 function toast(msg, err) {
@@ -321,7 +321,7 @@ function showRouteProgress(p) {
 socket.on('routes_progress', showRouteProgress);
 
 /* ---------- jeepney data ---------- */
-const goesThere = plate => !!plan && plan.routes.some(r => r.id === routeId(jeeps[plate]?.route));
+const goesThere = plate => !!plan && plan.routes.some(r => r.id === routeId(jeeps[plate]?.route)); const visible = plate => !onlyMine || goesThere(plate) || plate === pinged || plate === boarded;
 
 // Drivers can pick any listed route or type their own. The trip planner only understands listed routes.
 let catalog = null;   // Set of listed route ids, once loaded
@@ -417,11 +417,17 @@ function cardFor(plate) {
 function renderList() {
   if (boarded) return;
   renderPlan();
-  const plates = Object.keys(jeeps).sort((a, b) => (goesThere(b) - goesThere(a)) || (dist(a) - dist(b)));
-  if (!plates.length) { $('list').innerHTML = '<div class="empty">No jeepneys are online right now. This list updates by itself when one appears.</div>'; return; }
+    const plates = Object.keys(jeeps).filter(visible).sort((a, b) => (goesThere(b) - goesThere(a)) || (dist(a) - dist(b)));
+  if (!plates.length) {
+    $('list').innerHTML = onlyMine
+      ? `<div class="empty">No jeepney going to ${esc(plan.name)} is online right now. This list updates by itself when one appears.</div>`
+      : '<div class="empty">No jeepneys are online right now. This list updates by itself when one appears.</div>';
+    return;
+  }
   const anyWay = plan && plates.some(goesThere);
   let html = '', shownOthers = false;
-  if (anyWay) html += '<div class="list-head">Jeepneys on your route</div>';
+  if (onlyMine) html += `<div class="list-head">Jeepneys going to ${esc(plan.name)}</div>`;
+  else if (anyWay) html += '<div class="list-head">Jeepneys on your route</div>';
   else if (plan) html += '<div class="list-head">No jeepney on your route is online right now. All jeepneys:</div>';
   for (const plate of plates) {
     if (anyWay && !goesThere(plate) && !shownOthers) { html += '<div class="list-head">Other jeepneys</div>'; shownOthers = true; }
@@ -444,7 +450,7 @@ $('list').addEventListener('click', e => {
 
 function checkNearby() {
   let near = false;
-  if (me && !boarded) for (const p in jeeps) if (hav(me, [jeeps[p].lat, jeeps[p].lon]) <= NEAR_M) near = true;
+  if (me && !boarded) for (const p in jeeps) if (visible(p) && hav(me, [jeeps[p].lat, jeeps[p].lon]) <= NEAR_M) near = true;
   $('nearby').style.display = near ? 'block' : 'none';
 }
 
@@ -538,8 +544,9 @@ function removePlanLayers() {
   m3d.remove('flag', 'dest');
 }
 function clearPlan() {
-  removePlanLayers();
+    removePlanLayers();
   plan = null;
+  onlyMine = false;
   refreshAll();
 }
 function renderPlan() {
@@ -560,14 +567,14 @@ function renderPlan() {
       if (plan.servesDestination && plan.servesDestination.length) html += `<div class="meta">Routes that pass near it: ${plan.servesDestination.map(r => esc(r.id)).join(', ')}. You may need to transfer.</div>`;
       if (plan.servesOrigin && plan.servesOrigin.length) html += `<div class="meta">Routes near you: ${plan.servesOrigin.map(r => esc(r.id)).join(', ')}.</div>`;
     }
-    const unknown = Object.keys(jeeps).filter(p => ['custom', 'unset'].includes(routeKind(p))).length;
+    if (plan.routes.length) {       html += `<button class="btn ${onlyMine ? '' : 'solid'}" data-plan="only" style="width:100%;margin-top:10px">${onlyMine ? 'Show all jeepneys' : I('check', 15) + " I'm going there"}</button>`         + `<div class="meta" style="font-size:11px">${onlyMine ? 'Showing only jeepneys on this route. Jeepneys whose driver typed their own route are hidden.' : 'Shows only the jeepneys that serve this route.'}</div>`;     }     const unknown = onlyMine ? 0 : Object.keys(jeeps).filter(p => ['custom', 'unset'].includes(routeKind(p))).length;
     if (unknown) html += `<div class="meta" style="color:var(--amber)">${unknown} online jeepney${unknown > 1 ? 's use' : ' uses'} their own or no route, so we can't tell if ${unknown > 1 ? 'they go' : 'it goes'} your way. Check the route shown on the card.</div>`;
     if (routesLoading) html += `<div class="meta" style="color:var(--amber)">Route data is still loading (${routesPct}%), so this list may be incomplete. Search again in a moment.</div>`;
     html += '<div class="note">Routes are a guide from the city route list. Confirm with the driver before you ride.</div></div>';
   }
   if (html !== planHtml) { planHtml = html; $('plan').innerHTML = html; }
 }
-$('plan').addEventListener('click', e => { if (e.target.closest('[data-plan="clear"]')) clearPlan(); });
+$('plan').addEventListener('click', e => {   if (e.target.closest('[data-plan="clear"]')) clearPlan();   else if (e.target.closest('[data-plan="only"]')) {     onlyMine = !onlyMine;     refreshAll();     toast(onlyMine ? 'Showing only jeepneys that go there.' : 'Showing all jeepneys.');   } });
 
 // The line is drawn at once as a dashed straight line, so something always shows. The road-following
 // version replaces it when the routing service answers (all routes are asked at the same time).
@@ -602,7 +609,7 @@ async function runPlan(q) {
     const j = await r.json();
     if (!r.ok) { if (j.progress) showRouteProgress(j.progress); return toast(j.error || 'Could not find a route right now.', true); }
     removePlanLayers();
-    plan = { name: g.name || q, dest: to, routes: j.routes || [], servesDestination: j.servesDestination || [], servesOrigin: j.servesOrigin || [] };
+     onlyMine = false;     plan = { name: g.name || q, dest: to, routes: j.routes || [], servesDestination: j.servesDestination || [], servesOrigin: j.servesOrigin || [] };
     drawPlan();
     refreshAll();
   } catch { toast('Trip search failed. Check your connection and try again.', true); }
@@ -674,7 +681,7 @@ socket.on('board_rejected', ({ plate }) => {
 function enterRide(plate) {
   boarded = plate; boardedAt = new Date(); clearPing();
   toggleExplore(false);
-  removePlanLayers(); plan = null; planHtml = ''; $('plan').innerHTML = '';
+  removePlanLayers(); plan = null; onlyMine = false; planHtml = ''; $('plan').innerHTML = '';
   const jp = jeeps[plate];
   boardFromMe = !!me;
   boardSpot = me ? [...me] : (jp ? [jp.lat, jp.lon] : null);   // where you got on
