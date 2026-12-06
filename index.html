@@ -128,7 +128,7 @@ h2{margin:0 0 16px;font-size:22px;font-weight:600;letter-spacing:-.5px;display:f
  #chat-msgs{height:45vh}
  #chat-toggle{position:fixed;bottom:16px;right:16px;width:52px;height:52px;z-index:3000}
 }
-@media(prefers-reduced-motion:reduce){#disembark,.routebar.busy #rb-fill{animation:none}*{transition:none!important}}
+/* one scroll area for the whole panel (no scrolling inside scrolling) and slightly tighter spacing */ #sidebar{overflow-y:auto;overscroll-behavior:contain} #sidebar>*{flex-shrink:0} #find,#list,#explore,#plan{flex:none;min-height:0;max-height:none;overflow:visible} h2{margin-bottom:12px} .search-form{margin-bottom:8px} .loc-row{margin-bottom:10px} #explore-btn{margin-bottom:10px} .routebar{margin-bottom:10px} .plan{margin-bottom:10px} .card{padding:12px;margin-bottom:8px} .card .meta{margin-top:3px} .card>.btn{width:calc(50% - 4px);display:inline-flex;margin-top:8px;font-size:12px;padding:9px 6px} .card>.btn+.btn{margin-left:8px} .card>.btn:only-of-type{width:100%} @media(prefers-reduced-motion:reduce){#disembark,.routebar.busy #rb-fill{animation:none}*{transition:none!important}}
 </style>
 <link rel="stylesheet" href="/theme.css">
 <script src="/theme.js"></script>
@@ -273,7 +273,7 @@ const jeeps = {}, status = {};
 let me = null, manualMode = false;
 let pinged = null, pendingPing = null, road = null;
 let boarded = null, boardSpot = null, boardedAt = null, boardFromMe = false, boardMarker = null;
-let plan = null, planLines = [], planHtml = ''; let onlyMine = false;   // "I'm going there": show only jeepneys that serve the searched destination
+let plan = null, planLines = [], planHtml = ''; let onlyMine = false; let planMore = false;   // trip card: show every matching route, or just the first two   // "I'm going there": show only jeepneys that serve the searched destination
 let routesLoading = false, routesPct = 100, rbHideTimer = null;
 
 function toast(msg, err) {
@@ -350,7 +350,7 @@ function upsertJeep(d) {
   if (!d || !d.plate || !Number.isFinite(d.lat) || !Number.isFinite(d.lon)) return;
   jeeps[d.plate] = d;
   if (boarded && d.plate !== boarded) { renderList(); return; }
-  paintJeep(d.plate, true);
+  paintJeep(d.plate, true);   if (!visible(d.plate)) m3d.remove('jeep', d.plate);   // never leave a hidden jeepney's model on the map
   if (d.plate === pinged) updateLine();
   if (d.plate === boarded) updateRide();   // the driving-view camera follows the jeepney by itself
   renderList();
@@ -390,7 +390,11 @@ socket.on('status_update', ({ plate, status: s }) => {
   renderList();
   if (plate === boarded) updateRide();
 });
-function refreshAll() { for (const p in jeeps) paintJeep(p); renderList(); checkNearby(); }
+function refreshAll() {
+  for (const p in jeeps) { if (boarded && p !== boarded) continue; paintJeep(p, !m3d.has('jeep', p)); }   // a hidden jeepney comes back where it is now
+  for (const p in jeeps) if (!visible(p)) m3d.remove('jeep', p);                                          // hidden ones leave the map completely
+  renderList(); checkNearby();
+}
 
 /* ---------- sidebar list ---------- */
 function cardFor(plate) {
@@ -405,7 +409,7 @@ function cardFor(plate) {
     actions = `<div class="pair"><button class="btn red" data-act="cancel">Cancel ping</button><button class="btn solid" data-act="board" data-plate="${esc(plate)}">${I('check', 15)} I boarded</button></div>`;
   } else {
     actions = `<button class="btn green" data-act="ping" data-plate="${esc(plate)}" ${(s.isFull || isPending || pinged) ? 'disabled' : ''}>${isPending ? 'Pinging…' : s.isFull ? 'Jeepney is full' : I('megaphone', 15) + ' Ping driver'}</button>
-               ${!pinged ? `<button class="btn" data-act="board" data-plate="${esc(plate)}" ${s.isFull ? 'disabled' : ''}>I'm already on this jeepney</button>` : ''}`;
+               ${!pinged ? `<button class="btn" data-act="board" data-plate="${esc(plate)}" ${s.isFull ? 'disabled' : ''}>I'm on this jeepney</button>` : ''}`;
   }
   const c = jeepColor(jeeps[plate]);
   return `<div class="card ${isPinged ? 'pinged' : ''} ${way ? 'way' : ''}" style="border-left:4px solid ${esc(c)}">
@@ -523,7 +527,7 @@ function cancelPing() {
   clearPing();
 }
 function clearPing() {
-  pinged = null; pendingPing = null;
+  pinged = null; pendingPing = null; if (onlyMine) setTimeout(refreshAll, 0);
   if (road) { road.clear(); road = null; }
   renderList();
 }
@@ -560,7 +564,7 @@ function renderPlan() {
     const online = id => Object.keys(jeeps).filter(p => routeId(jeeps[p].route) === id).length;
     html = `<div class="plan"><div class="card-top"><strong class="plan-title">${I('flag', 16)} ${esc(plan.name)}</strong><button class="btn red" data-plan="clear" style="padding:4px 10px">Clear</button></div>`;
     if (plan.routes.length) {
-      html += plan.routes.map((r, i) => {
+      html += (planMore ? plan.routes : plan.routes.slice(0, 2)).map((r, i) => {
         const n = online(r.id);
         return `<div class="rt"><div class="meta"><span class="dot" style="background:${PLAN_COLORS[i % PLAN_COLORS.length]}"></span><b style="color:#fff">${esc(r.id)}</b> · ${fmtDist(r.rideM)} ride toward ${esc(r.towards)}</div>
           <div class="meta">Walk ${fmtDist(r.walkToBoardM)} to the route, and ${fmtDist(r.walkFromAlightM)} from where you get off.</div>
@@ -572,14 +576,14 @@ function renderPlan() {
       if (plan.servesDestination && plan.servesDestination.length) html += `<div class="meta">Routes that pass near it: ${plan.servesDestination.map(r => esc(r.id)).join(', ')}. You may need to transfer.</div>`;
       if (plan.servesOrigin && plan.servesOrigin.length) html += `<div class="meta">Routes near you: ${plan.servesOrigin.map(r => esc(r.id)).join(', ')}.</div>`;
     }
-    if (plan.routes.length) {       html += `<button class="btn ${onlyMine ? '' : 'solid'}" data-plan="only" style="width:100%;margin-top:10px">${onlyMine ? 'Show all jeepneys' : I('check', 15) + " I'm going there"}</button>`         + `<div class="meta" style="font-size:11px">${onlyMine ? 'Showing only jeepneys on this route. Jeepneys whose driver typed their own route are hidden.' : 'Shows only the jeepneys that serve this route.'}</div>`;     }     const unknown = onlyMine ? 0 : Object.keys(jeeps).filter(p => ['custom', 'unset'].includes(routeKind(p))).length;
+    if (plan.routes.length) {       if (plan.routes.length > 2) html += `<button class="btn" data-plan="more" style="width:100%;margin-top:8px">${planMore ? 'Show fewer routes' : 'Show ' + (plan.routes.length - 2) + ' more route' + (plan.routes.length - 2 === 1 ? '' : 's')}</button>`;       html += `<button class="btn ${onlyMine ? '' : 'solid'}" data-plan="only" style="width:100%;margin-top:10px">${onlyMine ? 'Show all jeepneys' : I('check', 15) + " I'm going there"}</button>`         + `<div class="meta" style="font-size:11px">${onlyMine ? 'Showing only jeepneys on this route. Jeepneys whose driver typed their own route are hidden.' : 'Shows only the jeepneys that serve this route.'}</div>`;     }     const unknown = onlyMine ? 0 : Object.keys(jeeps).filter(p => ['custom', 'unset'].includes(routeKind(p))).length;
     if (unknown) html += `<div class="meta" style="color:var(--amber)">${unknown} online jeepney${unknown > 1 ? 's use' : ' uses'} their own or no route, so we can't tell if ${unknown > 1 ? 'they go' : 'it goes'} your way. Check the route shown on the card.</div>`;
     if (routesLoading) html += `<div class="meta" style="color:var(--amber)">Route data is still loading (${routesPct}%), so this list may be incomplete. Search again in a moment.</div>`;
     html += '<div class="note">Routes are a guide from the city route list. Confirm with the driver before you ride.</div></div>';
   }
   if (html !== planHtml) { planHtml = html; $('plan').innerHTML = html; }
 }
-$('plan').addEventListener('click', e => {   if (e.target.closest('[data-plan="clear"]')) clearPlan();   else if (e.target.closest('[data-plan="only"]')) {     onlyMine = !onlyMine;     refreshAll();     const n = Object.keys(jeeps).filter(visible).length;     toast(onlyMine ? `Showing only the ${n} jeepney${n === 1 ? '' : 's'} that go${n === 1 ? 'es' : ''} there.` : 'Showing all jeepneys.');   } });
+$('plan').addEventListener('click', e => {   if (e.target.closest('[data-plan="clear"]')) clearPlan();   else if (e.target.closest('[data-plan="more"]')) { planMore = !planMore; renderPlan(); }   else if (e.target.closest('[data-plan="only"]')) {     onlyMine = !onlyMine;     refreshAll();     const n = Object.keys(jeeps).filter(visible).length;     toast(onlyMine ? `Showing only the ${n} jeepney${n === 1 ? '' : 's'} that go${n === 1 ? 'es' : ''} there.` : 'Showing all jeepneys.');   } });
 
 // The line is drawn at once as a dashed straight line, so something always shows. The road-following
 // version replaces it when the routing service answers (all routes are asked at the same time).
@@ -614,7 +618,7 @@ async function runPlan(q) {
     const j = await r.json();
     if (!r.ok) { if (j.progress) showRouteProgress(j.progress); return toast(j.error || 'Could not find a route right now.', true); }
     removePlanLayers();
-     onlyMine = false;     plan = { name: g.name || q, dest: to, routes: j.routes || [], servesDestination: j.servesDestination || [], servesOrigin: j.servesOrigin || [] };
+     onlyMine = false;     planMore = false;     plan = { name: g.name || q, dest: to, routes: j.routes || [], servesDestination: j.servesDestination || [], servesOrigin: j.servesOrigin || [] };
     drawPlan();
     refreshAll();
   } catch { toast('Trip search failed. Check your connection and try again.', true); }
