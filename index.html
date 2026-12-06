@@ -321,7 +321,7 @@ function showRouteProgress(p) {
 socket.on('routes_progress', showRouteProgress);
 
 /* ---------- jeepney data ---------- */
-const goesThere = plate => !!plan && plan.routes.some(r => r.id === routeId(jeeps[plate]?.route)); const visible = plate => !onlyMine || goesThere(plate) || plate === pinged || plate === boarded;
+const goesThere = plate => !!plan && plan.routes.some(r => r.id === routeId(jeeps[plate]?.route)); const visible = plate => !(onlyMine && plan) || goesThere(plate) || plate === pinged || plate === boarded;
 
 // Drivers can pick any listed route or type their own. The trip planner only understands listed routes.
 let catalog = null;   // Set of listed route ids, once loaded
@@ -337,8 +337,11 @@ function routeKind(plate) {
 function paintJeep(plate, withPos) {
   const d = jeeps[plate];
   if (!d) return;
+  if (boarded && plate !== boarded) return;                       // while riding, only your jeepney is on the map
+  if (!visible(plate)) { m3d.remove('jeep', plate); return; }     // hidden by "I'm going there"
+  if (!m3d.has('jeep', plate)) withPos = true;                    // it was hidden: put it back where it is now
   const c = jeepColor(d), full = !!status[plate]?.isFull;
-  const o = { color: c, full, dim: !!plan && !goesThere(plate), label: plate + (full ? ' · FULL' : ''), ring: { color: c, radius: NEAR_M } };
+  const o = { color: c, full, dim: !!plan && !onlyMine && !goesThere(plate), label: plate + (full ? ' · FULL' : ''), ring: { color: c, radius: NEAR_M } };
   if (withPos) { o.lat = d.lat; o.lon = d.lon; if (typeof d.heading === 'number') o.heading = d.heading; }
   m3d.upsert('jeep', plate, o);
 }
@@ -387,7 +390,7 @@ socket.on('status_update', ({ plate, status: s }) => {
   renderList();
   if (plate === boarded) updateRide();
 });
-function refreshAll() { for (const p in jeeps) paintJeep(p); renderList(); }
+function refreshAll() { for (const p in jeeps) paintJeep(p); renderList(); checkNearby(); }
 
 /* ---------- sidebar list ---------- */
 function cardFor(plate) {
@@ -417,20 +420,22 @@ function cardFor(plate) {
 function renderList() {
   if (boarded) return;
   renderPlan();
-    const plates = Object.keys(jeeps).filter(visible).sort((a, b) => (goesThere(b) - goesThere(a)) || (dist(a) - dist(b)));
+  const all = Object.keys(jeeps);
+  const plates = all.filter(visible).sort((a, b) => (goesThere(b) - goesThere(a)) || (dist(a) - dist(b)));
+  const hidden = all.length - plates.length;
   if (!plates.length) {
-    $('list').innerHTML = onlyMine
-      ? `<div class="empty">No jeepney going to ${esc(plan.name)} is online right now. This list updates by itself when one appears.</div>`
+    $('list').innerHTML = (onlyMine && plan)
+      ? `<div class="empty">No jeepney going to ${esc(plan.name)} is online right now${hidden ? ` (${hidden} other${hidden === 1 ? ' is' : 's are'} hidden)` : ''}. This list updates by itself when one appears. Tap "Show all jeepneys" to see the others.</div>`
       : '<div class="empty">No jeepneys are online right now. This list updates by itself when one appears.</div>';
     return;
   }
   const anyWay = plan && plates.some(goesThere);
   let html = '', shownOthers = false;
-  if (onlyMine) html += `<div class="list-head">Jeepneys going to ${esc(plan.name)}</div>`;
+  if (onlyMine && plan) html += `<div class="list-head">Jeepneys going to ${esc(plan.name)}${hidden ? ` · ${hidden} other${hidden === 1 ? '' : 's'} hidden` : ''}</div>`;
   else if (anyWay) html += '<div class="list-head">Jeepneys on your route</div>';
   else if (plan) html += '<div class="list-head">No jeepney on your route is online right now. All jeepneys:</div>';
   for (const plate of plates) {
-    if (anyWay && !goesThere(plate) && !shownOthers) { html += '<div class="list-head">Other jeepneys</div>'; shownOthers = true; }
+    if (anyWay && !(onlyMine && plan) && !goesThere(plate) && !shownOthers) { html += '<div class="list-head">Other jeepneys</div>'; shownOthers = true; }
     html += cardFor(plate);
   }
   $('list').innerHTML = html;
@@ -574,7 +579,7 @@ function renderPlan() {
   }
   if (html !== planHtml) { planHtml = html; $('plan').innerHTML = html; }
 }
-$('plan').addEventListener('click', e => {   if (e.target.closest('[data-plan="clear"]')) clearPlan();   else if (e.target.closest('[data-plan="only"]')) {     onlyMine = !onlyMine;     refreshAll();     toast(onlyMine ? 'Showing only jeepneys that go there.' : 'Showing all jeepneys.');   } });
+$('plan').addEventListener('click', e => {   if (e.target.closest('[data-plan="clear"]')) clearPlan();   else if (e.target.closest('[data-plan="only"]')) {     onlyMine = !onlyMine;     refreshAll();     const n = Object.keys(jeeps).filter(visible).length;     toast(onlyMine ? `Showing only the ${n} jeepney${n === 1 ? '' : 's'} that go${n === 1 ? 'es' : ''} there.` : 'Showing all jeepneys.');   } });
 
 // The line is drawn at once as a dashed straight line, so something always shows. The road-following
 // version replaces it when the routing service answers (all routes are asked at the same time).
