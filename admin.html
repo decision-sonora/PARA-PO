@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <title>Admin - PARA-PO Demo Console</title>
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#121212;--panel:rgba(30,30,30,.92);--line:#333;--text:#fff;--dim:#a0a0a0;--green:#a3e635;--red:#ef4444;--amber:#fbbf24}
@@ -13,13 +13,13 @@
 body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);margin:0;height:100vh;height:100dvh;overflow:hidden}
 button,input,select{font-family:inherit}
 :focus-visible{outline:2px solid var(--green);outline-offset:2px}
-#map{position:absolute;inset:0;z-index:1;filter:brightness(.85) contrast(1.1)}
+#map{position:absolute;inset:0;z-index:1}
 #sidebar{position:absolute;top:16px;left:16px;bottom:16px;width:390px;padding:20px;background:var(--panel);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border-radius:16px;border:1px solid var(--line);z-index:1000;box-shadow:0 10px 30px rgba(0,0,0,.5);overflow-y:auto}
 h2{margin:0 0 14px;font-size:21px;font-weight:600;letter-spacing:-.5px;display:flex;align-items:center;gap:10px}
 #conn{width:12px;height:12px;border-radius:50%;background:var(--red)}
 #conn.on{background:var(--green);box-shadow:0 0 10px var(--green)}
 h3{font-size:13px;color:var(--dim);font-weight:600;margin:18px 0 8px}
-select,input[type=password]{width:100%;padding:10px;border-radius:8px;background:#121212;color:#fff;border:1px solid var(--line);outline:none;font-size:13px}
+select,input[type=password],input[type=number]{width:100%;padding:10px;border-radius:8px;background:#121212;color:#fff;border:1px solid var(--line);outline:none;font-size:13px}
 .btn{padding:10px 12px;font-size:13px;border:1px solid #444;border-radius:8px;cursor:pointer;font-weight:600;background:#2a2a2a;color:#fff;transition:.15s}
 .btn:hover{background:#333}
 .btn.block{width:100%;margin-bottom:8px}
@@ -42,6 +42,7 @@ select,input[type=password]{width:100%;padding:10px;border-radius:8px;background
 .badge.ping{background:rgba(251,191,36,.15);color:var(--amber)}
 .alertbox{margin-top:8px;padding:8px 10px;border-radius:6px;background:rgba(239,68,68,.15);color:#fca5a5;font-weight:600;display:flex;justify-content:space-between;align-items:center;gap:8px}
 .none{color:#777;font-size:13px;margin-bottom:8px}
+.f{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--dim);flex:1;min-width:80px}
 #log{font-size:12px;color:var(--dim);max-height:130px;overflow-y:auto;border-top:1px solid var(--line);padding-top:8px;line-height:1.5}
 #log div:first-child{color:var(--green)}
 #login{position:fixed;inset:0;z-index:10000;background:var(--bg);display:none;flex-direction:column;justify-content:center;align-items:center;padding:24px}
@@ -49,9 +50,7 @@ select,input[type=password]{width:100%;padding:10px;border-radius:8px;background
 #login h1{margin:0;font-size:26px}
 #login-err{color:#fca5a5;font-size:14px;min-height:20px}
 ::-webkit-scrollbar{width:6px}::-webkit-scrollbar-thumb{background:#444;border-radius:10px}
-.road-label-wrap{background:none;border:none}
-.road-label{transform:translate(-50%,-50%);display:inline-block;white-space:nowrap;color:#000;font-weight:700;font-size:13px;padding:6px 12px;border-radius:999px;border:2px solid #0b0b0b;box-shadow:0 4px 12px rgba(0,0,0,.55)}
-@media(max-width:768px){#sidebar{top:auto;bottom:0;left:0;width:100%;height:58vh;border-radius:20px 20px 0 0;border-width:1px 0 0;padding:14px}}
+@media(max-width:768px){#sidebar{top:auto;bottom:0;left:0;width:100%;height:50vh;border-radius:20px 20px 0 0;border-width:1px 0 0;padding:14px}}
 </style>
 <link rel="stylesheet" href="/theme.css">
 <script src="/theme.js"></script>
@@ -80,6 +79,18 @@ select,input[type=password]{width:100%;padding:10px;border-radius:8px;background
   <button id="btn-jeep" class="btn block">📍 Place test jeepney</button>
   <button id="btn-pass" class="btn block pass">🧍 Place test passenger</button>
   <button id="btn-clear" class="btn block warn">🗑️ Clear all test objects</button>
+  <div class="none">Tip: drag a 3D jeepney or passenger on the map to move it. Right-drag or Ctrl-drag the empty map to rotate and tilt.</div>
+
+  <h3>Automatic demo</h3>
+  <div class="item">
+    <div class="row" style="margin-top:0">
+      <label class="f">Jeepneys<input id="sim-jeeps" type="number" min="1" max="6" value="3"></label>
+      <label class="f">Passengers<input id="sim-pax" type="number" min="1" max="12" value="6"></label>
+      <label class="f">Speed<select id="sim-speed"><option value="1">1×</option><option value="2">2×</option><option value="4">4×</option></select></label>
+    </div>
+    <div class="row"><button id="sim-start" class="btn go" style="flex:1">▶ Start simulation</button><button id="sim-stop" class="btn warn" style="flex:1" disabled>■ Stop &amp; clear</button></div>
+    <div id="sim-status" class="none" style="margin:8px 0 0">Jeepneys drive on real roads around the map centre. Passengers walk to the road, ping, board, ride and get off by themselves. Keep this tab open while it runs. Tick "Show test jeepneys to commuters" to watch it from a phone.</div>
+  </div>
 
   <h3>Test jeepneys (you are the driver)</h3>
   <div id="jeeps"></div>
@@ -96,27 +107,26 @@ select,input[type=password]{width:100%;padding:10px;border-radius:8px;background
 <div id="map"></div>
 
 <script src="/socket.io/socket.io.js"></script>
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script src="https://unpkg.com/three@0.152.2/build/three.min.js"></script>
+<script src="/pp3d.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const routeLabel = r => (typeof r === 'string' && r) ? r : (r ? 'Custom' : 'Not set');
+const hav = PP3D.hav;
 let ROUTES = ['AYALA', 'SINNUNUC', 'UNASSIGNED'];   // replaced by the server's route list below
 
-const map = L.map('map', { zoomControl: false }).setView([6.9273, 122.0588], 15);
-L.control.zoom({ position: 'bottomright' }).addTo(map);
-L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(map);
+// sidebarPx: on desktop the sidebar covers the left of the map
+const m3d = new PP3D.Map3D('map', { center: [6.9273, 122.0588], zoom: 15, sidebarPx: 420 });
+const map = m3d.map;
 
 const socket = io();
-const status = {}, liveJeeps = {}, liveMarkers = {};
-const testJeeps = {}, testMarkers = {}, testPass = {}, passMarkers = {}, lines = {};
+const status = {}, liveJeeps = {}, testJeeps = {}, testPass = {}, lines = {};
 const alerts = {}, sel = {}, moveTimers = {};
 let mode = null;
 
-const emoji = (e, size) => L.divIcon({ html: `<div style="font-size:${size}px;filter:drop-shadow(0 0 5px rgba(0,0,0,.6))">${e}</div>`, iconSize: [30, 30], iconAnchor: [15, 15], className: '' });
-const pin = (e, c) => L.divIcon({ html: `<div class="pp-jeep-pin" style="--jc:${esc(c)}">${e}</div>`, iconSize: [36, 36], iconAnchor: [18, 18], className: '' });
 const colorOf = plate => jeepColor(testJeeps[plate] || liveJeeps[plate]);
-function paintMarker(m, e, c) { if (m._c !== c) { m._c = c; m.setIcon(pin(e, c)); } }
 function log(msg) {
   const d = document.createElement('div');
   d.textContent = `${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}  ${msg}`;
@@ -127,12 +137,10 @@ function log(msg) {
 /* ---------- route list (from the server) ---------- */
 const OTHER = '__other__';
 const cleanRouteName = s => String(s || '').replace(/[^A-Za-z0-9 .,'&()\/-]/g, '').replace(/\s+/g, ' ').trim().toUpperCase().slice(0, 40);
-// the server's routes, plus any custom route in use, plus "type your own"
 function routeOptionsHtml(current) {
   const ids = (typeof current === 'string' && current && !ROUTES.includes(current)) ? [current, ...ROUTES] : ROUTES;
   return ids.map(r => `<option ${current === r ? 'selected' : ''}>${esc(r)}</option>`).join('') + `<option value="${OTHER}">Other (type your own)…</option>`;
 }
-// returns the chosen route name, or null if the admin cancelled
 function askCustomRoute() {
   const name = cleanRouteName(prompt('Type the route name (for example: SAN ROQUE - DIVISORIA).') || '');
   return name || null;
@@ -164,118 +172,21 @@ function login(token) {
   });
 }
 socket.on('connect', () => { $('conn').className = 'on'; login(tok.get()); });
-socket.on('disconnect', () => { $('conn').className = ''; log('Disconnected. Reconnecting…'); });
+socket.on('disconnect', () => { $('conn').className = ''; log('Disconnected. Reconnecting…'); if (sim.running) { stopSim(false); log('Simulation stopped (connection lost).'); } });
 $('login-form').onsubmit = e => { e.preventDefault(); login($('token').value); };
-
-/* ---------- road-following line with distance/time label ---------- */
-function hav(a, b) {
-  const R = 6371e3, r = Math.PI / 180;
-  const dLat = (b[0] - a[0]) * r, dLon = (b[1] - a[1]) * r;
-  const x = Math.sin(dLat / 2) ** 2 + Math.cos(a[0] * r) * Math.cos(b[0] * r) * Math.sin(dLon / 2) ** 2;
-  return 2 * R * Math.atan2(Math.sqrt(x), Math.sqrt(1 - x));
-}
-function pathLen(pts) { let t = 0; for (let i = 1; i < pts.length; i++) t += hav(pts[i - 1], pts[i]); return t; }
-function pointAt(pts, target) {
-  let acc = 0;
-  for (let i = 1; i < pts.length; i++) {
-    const seg = hav(pts[i - 1], pts[i]);
-    if (seg > 0 && acc + seg >= target) {
-      const f = (target - acc) / seg;
-      return [pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * f, pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * f];
-    }
-    acc += seg;
-  }
-  return pts[pts.length - 1];
-}
-const fmtDist = m => m >= 1000 ? (m / 1000).toFixed(1) + ' km' : Math.round(m) + ' m';
-
-// Keep only the part of the fetched road that is still AHEAD of the vehicle, so the remaining distance
-// only shrinks as the jeepney approaches (instead of doubling back to where the road was fetched).
-function trimFrom(coords, p) {
-  if (coords.length < 2) return coords;
-  const mx = 111320 * Math.cos(p[0] * Math.PI / 180), my = 110540;
-  let best = Infinity, bi = 1, bp = coords[0];
-  for (let i = 1; i < coords.length; i++) {
-    const a = coords[i - 1], b = coords[i];
-    const ax = (a[1] - p[1]) * mx, ay = (a[0] - p[0]) * my;
-    const dx = (b[1] - p[1]) * mx - ax, dy = (b[0] - p[0]) * my - ay;
-    const l2 = dx * dx + dy * dy;
-    const t = l2 ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / l2)) : 0;
-    const d = Math.hypot(ax + t * dx, ay + t * dy);
-    if (d < best) { best = d; bi = i; bp = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]; }
-  }
-  return [bp, ...coords.slice(bi)];
-}
-
-// Draws jeepney -> passenger along the road (OSRM). Shows a dashed straight line until the road arrives
-// or if routing fails. The label stays live between route refreshes.
-class RoadLine {
-  constructor(map, color, tag) {
-    this.map = map; this.color = color; this.tag = tag || '';
-    const base = { lineCap: 'round', lineJoin: 'round', interactive: false };
-    this.casing = L.polyline([], { ...base, color: '#0b0b0b', weight: 13, opacity: .9 });
-    this.line = L.polyline([], { ...base, color, weight: 7, opacity: 1 });
-    this.label = L.marker([0, 0], { interactive: false, keyboard: false, zIndexOffset: 1000, icon: L.divIcon({ className: 'road-label-wrap', html: '', iconSize: [0, 0] }) });
-    this.road = null; this.shown = false; this.pending = false; this.fetchedAt = 0; this.fa = null; this.fb = null; this.token = 0; this.len = 0;
-  }
-  setColor(c) {
-    if (c === this.color) return;
-    this.color = c;
-    if (this.shown) { this.line.setStyle({ color: c }); this.draw(); }
-  }
-  update(a, b) {            // a: jeepney [lat, lon], b: passenger [lat, lon]
-    this.a = a; this.b = b;
-    if (!this.shown) { this.casing.addTo(this.map); this.line.addTo(this.map); this.label.addTo(this.map); this.shown = true; }
-    const moved = !this.fa || hav(a, this.fa) > 15 || hav(b, this.fb) > 15;
-    if (!this.pending && Date.now() - this.fetchedAt > 4000 && (moved || !this.road)) this.fetchRoad();
-    this.draw();
-  }
-  async fetchRoad() {
-    const tok = this.token, a = this.a, b = this.b;
-    this.pending = true; this.fetchedAt = Date.now(); this.fa = a; this.fb = b;
-    try {
-      const r = await fetch(`https://router.project-osrm.org/route/v1/driving/${a[1]},${a[0]};${b[1]},${b[0]}?overview=full&geometries=geojson`);
-      const j = await r.json();
-      if (tok === this.token && j.routes && j.routes[0]) {
-        const rt = j.routes[0];
-        this.road = { coords: rt.geometry.coordinates.map(c => [c[1], c[0]]), distance: rt.distance, duration: rt.duration };
-        this.draw();
-      }
-    } catch (e) { console.error('Routing error', e); }
-    if (tok === this.token) this.pending = false;
-  }
-  draw() {
-    if (!this.shown) return;
-    const hasRoad = !!this.road;
-    const pts = hasRoad ? [this.a, ...trimFrom(this.road.coords, this.a), this.b] : [this.a, this.b];
-    const len = pathLen(pts);
-    this.len = len;
-    const secs = hasRoad ? len * (this.road.duration / Math.max(this.road.distance, 1)) : len / 5.55; // fallback ~20 km/h
-    this.casing.setLatLngs(pts);
-    this.line.setLatLngs(pts);
-    this.line.setStyle({ dashArray: hasRoad ? null : '12,12' });
-    const mins = Math.max(1, Math.ceil(secs / 60));
-    const text = `${esc(this.tag)}${hasRoad ? '' : '~'}${mins} min · ${fmtDist(len)}${hasRoad ? '' : ' (straight line)'}`;
-    this.label.setLatLng(pointAt(pts, len / 2)).setIcon(L.divIcon({ className: 'road-label-wrap', iconSize: [0, 0], html: `<div class="road-label" style="background:${this.color}">${text}</div>` }));
-  }
-  clear() {
-    this.token++; this.pending = false; this.road = null; this.fetchedAt = 0; this.fa = this.fb = null; this.len = 0;
-    if (this.shown) { this.map.removeLayer(this.casing); this.map.removeLayer(this.line); this.map.removeLayer(this.label); }
-    this.shown = false;
-  }
-}
 
 /* ---------- helpers ---------- */
 const allJeeps = () => ({ ...liveJeeps, ...testJeeps });
+// where a jeepney is heading to (its latest known position), as {lat, lng}
 function jeepLatLng(plate) {
-  const m = testMarkers[plate] || liveMarkers[plate];
-  return m ? m.getLatLng() : null;
+  const e = m3d.get('jeep', plate);
+  return e ? { lat: e.to[0], lng: e.to[1] } : null;
 }
 function nearestJeep(p) {
   let best = null, bd = Infinity;
   for (const plate in allJeeps()) {
     const ll = jeepLatLng(plate); if (!ll) continue;
-    const d = map.distance([p.lat, p.lon], ll);
+    const d = hav([p.lat, p.lon], [ll.lat, ll.lng]);
     if (d < bd) { bd = d; best = plate; }
   }
   return best;
@@ -285,10 +196,20 @@ function syncLines() {
   for (const id in testPass) {
     const p = testPass[id], ll = p.pingPlate && jeepLatLng(p.pingPlate);
     if (!ll) continue;
-    if (!lines[id]) { lines[id] = new RoadLine(map, colorOf(p.pingPlate), `${id} · `); lines[id].plate = p.pingPlate; }
+    if (!lines[id]) { lines[id] = new PP3D.RoadLine(m3d, colorOf(p.pingPlate), `${id} · `); lines[id].plate = p.pingPlate; }
     else if (lines[id].color !== colorOf(p.pingPlate)) lines[id].setColor(colorOf(p.pingPlate));
     lines[id].update([ll.lat, ll.lng], [p.lat, p.lon]);
   }
+}
+// put a model exactly here right now (no gliding): used while dragging
+function snapEnt(kind, id, lat, lon) {
+  const e = m3d.get(kind, id); if (!e) return;
+  e.cur = e.from = e.to = [lat, lon]; e.settle = false; e.t0 = performance.now();
+  m3d._place(e); m3d.ringsDirty = true; map.triggerRepaint();
+}
+function paintStatus(plate) {
+  const s = status[plate];
+  if (s && m3d.has('jeep', plate)) m3d.upsert('jeep', plate, { full: !!s.isFull });
 }
 
 /* ---------- live jeepneys ---------- */
@@ -303,24 +224,23 @@ function upsertLive(d) {
   if (!d || !d.plate) return;
   const isNew = !liveJeeps[d.plate];
   liveJeeps[d.plate] = d;
-  const ll = [d.lat, d.lon];
-  const c = jeepColor(d);
-  if (liveMarkers[d.plate]) { liveMarkers[d.plate].setLatLng(ll); paintMarker(liveMarkers[d.plate], '🚌', c); }
-  else { liveMarkers[d.plate] = L.marker(ll, { icon: pin('🚌', c) }).addTo(map).bindPopup(`Live: ${esc(d.plate)}`); liveMarkers[d.plate]._c = c; }
+  const o = { lat: d.lat, lon: d.lon, color: jeepColor(d), label: d.plate, full: !!status[d.plate]?.isFull };
+  if (typeof d.heading === 'number') o.heading = d.heading;
+  m3d.upsert('jeep', d.plate, o);
   renderLive(); syncLines();
   if (isNew) renderPass();
 }
 function removeLive(plate) {
-  if (liveMarkers[plate]) map.removeLayer(liveMarkers[plate]);
-  delete liveMarkers[plate]; delete liveJeeps[plate]; delete status[plate];
+  m3d.remove('jeep', plate);
+  delete liveJeeps[plate]; delete status[plate];
   renderLive(); renderPass(); log(`${plate} went offline.`);
 }
 socket.on('initial_jeepneys', data => {
   for (const p of Object.keys(liveJeeps)) if (!(p in data)) removeLive(p);
   for (const p in data) upsertLive(data[p]);
 });
-socket.on('initial_status', data => { Object.assign(status, data); renderAll(); });
-socket.on('status_update', ({ plate, status: s }) => { status[plate] = s; renderAll(); });
+socket.on('initial_status', data => { Object.assign(status, data); for (const p in data) paintStatus(p); renderAll(); });
+socket.on('status_update', ({ plate, status: s }) => { status[plate] = s; paintStatus(plate); renderAll(); });
 socket.on('jeepney_update', upsertLive);
 socket.on('jeepney_removed', removeLive);
 
@@ -329,18 +249,20 @@ function setMode(m) {
   mode = mode === m ? null : m;
   $('btn-jeep').classList.toggle('on', mode === 'jeepney');
   $('btn-pass').classList.toggle('on', mode === 'passenger');
+  map.getCanvas().style.cursor = mode ? 'crosshair' : '';
   if (mode) log(`Click the map to place a test ${mode}.`);
 }
 $('btn-jeep').onclick = () => setMode('jeepney');
 $('btn-pass').onclick = () => setMode('passenger');
+let suppressClick = false;
 map.on('click', e => {
-  if (!mode) return;
-  const { lat, lng } = e.latlng;
+  if (suppressClick || !mode) return;
+  const { lat, lng } = e.lngLat;
   if (mode === 'jeepney') socket.emit('admin_place_test_jeepney', { lat, lon: lng, route: $('route').value });
   else socket.emit('admin_place_test_passenger', { lat, lon: lng });
-  mode = null; $('btn-jeep').classList.remove('on'); $('btn-pass').classList.remove('on');
+  setMode(mode);   // toggles placing mode off
 });
-$('btn-clear').onclick = () => { if (confirm('Remove all test jeepneys and passengers?')) { stopMoves(); socket.emit('admin_clear_all'); } };
+$('btn-clear').onclick = () => { if (confirm('Remove all test jeepneys and passengers?')) { stopSim(false); stopMoves(); socket.emit('admin_clear_all'); } };
 $('scenario').onclick = () => {
   const c = map.getCenter();
   const jeeps = [[0.0030, -0.0030, 'AYALA'], [-0.0030, 0.0040, 'SINNUNUC']];
@@ -351,6 +273,62 @@ $('scenario').onclick = () => {
 };
 $('public').onchange = e => socket.emit('admin_set_public_test', e.target.checked);
 socket.on('test_public_state', v => { $('public').checked = !!v; log(v ? 'Commuters can now see test jeepneys.' : 'Test jeepneys are hidden from commuters.'); });
+
+/* ---------- dragging the 3D models ---------- */
+// The models are not DOM elements, so a drag is found by comparing the pointer with each model's screen position.
+let drag = null, lastDragSend = 0;
+const dragging = (kind, id) => !!drag && drag.kind === kind && drag.id === id;
+function hitModel(pt) {
+  let best = null, bd = 38;
+  const test = (kind, id, lat, lon) => {
+    const s = map.project([lon, lat]);
+    const d = Math.hypot(s.x - pt.x, s.y - pt.y - 14);   // models stand above their ground point
+    if (d < bd) { bd = d; best = { kind, id }; }
+  };
+  for (const pl in testJeeps) { const ll = jeepLatLng(pl); if (ll) test('jeep', pl, ll.lat, ll.lng); }
+  for (const id in testPass) { const p = testPass[id]; if (!p.boarded) test('person', id, p.lat, p.lon); }
+  return best;
+}
+function dragStart(e) {
+  if (mode || (e.originalEvent && (e.originalEvent.button > 0 || e.originalEvent.ctrlKey))) return;
+  const h = hitModel(e.point);
+  if (!h) return;
+  e.preventDefault();
+  drag = h; suppressClick = true;
+  map.dragPan.disable();
+}
+function sendDrag(final) {
+  if (!drag) return;
+  const now = Date.now();
+  if (!final && now - lastDragSend < 120) return;
+  lastDragSend = now;
+  if (drag.kind === 'jeep') socket.emit('admin_move_test_jeepney', { plate: drag.id, lat: drag.lat, lon: drag.lon });
+  else socket.emit('admin_move_test_passenger', { id: drag.id, lat: drag.lat, lon: drag.lon });
+}
+function dragMove(e) {
+  if (!drag) return;
+  drag.lat = e.lngLat.lat; drag.lon = e.lngLat.lng;
+  snapEnt(drag.kind, drag.id, drag.lat, drag.lon);
+  if (drag.kind === 'jeep') { const j = testJeeps[drag.id]; if (j) { j.lat = drag.lat; j.lon = drag.lon; } }
+  else { const p = testPass[drag.id]; if (p) { p.lat = drag.lat; p.lon = drag.lon; } }
+  syncLines();
+  sendDrag(false);
+}
+function dragEnd() {
+  if (!drag) return;
+  if (drag.lat !== undefined) sendDrag(true);
+  drag = null;
+  map.dragPan.enable();
+  setTimeout(() => { suppressClick = false; }, 0);
+}
+map.on('mousedown', dragStart);
+map.on('touchstart', dragStart);
+map.on('mousemove', dragMove);
+map.on('touchmove', dragMove);
+map.on('mouseup', dragEnd);
+window.addEventListener('mouseup', dragEnd);   // released outside the map: still end the drag
+map.on('touchend', dragEnd);
+map.on('touchcancel', dragEnd);
 
 /* ---------- test jeepneys ---------- */
 function renderJeeps() {
@@ -399,21 +377,18 @@ $('jeeps').addEventListener('change', e => {
 function addTestJeep(d) {
   const prev = testJeeps[d.plate];
   testJeeps[d.plate] = d;
-  if (!testMarkers[d.plate]) {
-    const m = L.marker([d.lat, d.lon], { icon: pin('🚐', jeepColor(d)), draggable: true }).addTo(map).bindPopup(`Test jeepney: ${esc(d.plate)}`);
-    m._c = jeepColor(d);
-    m.on('dragend', ev => { const p = ev.target.getLatLng(); socket.emit('admin_move_test_jeepney', { plate: d.plate, lat: p.lat, lng: p.lng, lon: p.lng }); });
-    testMarkers[d.plate] = m;
-  } else if (!moveTimers[d.plate]) testMarkers[d.plate].setLatLng([d.lat, d.lon]);
-  paintMarker(testMarkers[d.plate], '🚐', jeepColor(d));
+  if (!prev) simOnJeep(d);
+  const o = { color: jeepColor(d), label: d.plate, full: !!status[d.plate]?.isFull };
+  if (!dragging('jeep', d.plate)) { o.lat = d.lat; o.lon = d.lon; }   // while you drag, ignore the server's echo of older positions
+  m3d.upsert('jeep', d.plate, o);
   if (!prev || prev.route !== d.route) { renderJeeps(); renderPass(); }
   syncLines();
 }
 socket.on('initial_test_jeepneys', data => { for (const p in data) addTestJeep(data[p]); });
 socket.on('test_jeepney_update', addTestJeep);
 socket.on('test_jeepney_deleted', plate => {
-  if (testMarkers[plate]) map.removeLayer(testMarkers[plate]);
-  delete testMarkers[plate]; delete testJeeps[plate]; delete alerts[plate]; delete status[plate];
+  m3d.remove('jeep', plate);
+  delete testJeeps[plate]; delete alerts[plate]; delete status[plate];
   renderJeeps(); renderPass(); syncLines();
 });
 
@@ -426,7 +401,7 @@ function renderPass() {
     if (!jeepList.includes(sel[id])) sel[id] = nearestJeep(p) || '';
     const state = p.boarded ? `<span class="badge">Riding ${esc(p.boarded)}</span>` : p.pingPlate ? `<span class="badge ping">Pinging ${esc(p.pingPlate)}</span>` : '<span class="badge" style="background:#2a2a2a;color:#aaa">Waiting</span>';
     const opts = jeepList.map(pl => {
-      const ll = jeepLatLng(pl), d = ll ? Math.round(map.distance([p.lat, p.lon], ll)) : null;
+      const ll = jeepLatLng(pl), d = ll ? Math.round(hav([p.lat, p.lon], [ll.lat, ll.lng])) : null;
       return `<option value="${esc(pl)}" ${sel[id] === pl ? 'selected' : ''}>${esc(pl)}${d !== null ? ` (${d} m)` : ''}</option>`;
     }).join('');
     const picker = jeepList.length ? `<select data-act="pick" aria-label="Jeepney">${opts}</select>` : '';
@@ -456,29 +431,27 @@ $('pass').addEventListener('change', e => {
 function addTestPass(d) {
   const prev = testPass[d.id];
   testPass[d.id] = d;
-  if (!passMarkers[d.id]) {
-    const m = L.marker([d.lat, d.lon], { icon: emoji('🧍', 28), draggable: true }).addTo(map).bindPopup(`Test passenger: ${esc(d.id)}`);
-    m.on('dragend', ev => {
-      const p = ev.target.getLatLng();
-      if (testPass[d.id].boarded) return m.setLatLng([testPass[d.id].lat, testPass[d.id].lon]); // riders can't be dragged off
-      socket.emit('admin_move_test_passenger', { id: d.id, lat: p.lat, lon: p.lng });
-    });
-    passMarkers[d.id] = m;
-  } else passMarkers[d.id].setLatLng([d.lat, d.lon]);
-  passMarkers[d.id].setOpacity(d.boarded ? 0 : 1);
+  if (!prev) simOnPax(d);
+  if (d.boarded) m3d.remove('person', d.id);          // riders are inside the jeepney, so hide their model
+  else {
+    const o = { color: '#fbbf24', label: d.id };
+    if (!dragging('person', d.id)) { o.lat = d.lat; o.lon = d.lon; }
+    m3d.upsert('person', d.id, o);
+  }
   if (!prev || prev.boarded !== d.boarded || prev.pingPlate !== d.pingPlate) renderPass();
   syncLines();
 }
 socket.on('initial_test_passengers', data => { for (const p in data) addTestPass(data[p]); });
 socket.on('test_passenger_update', addTestPass);
 socket.on('test_passenger_deleted', id => {
-  if (passMarkers[id]) map.removeLayer(passMarkers[id]);
-  delete passMarkers[id]; delete testPass[id]; delete sel[id];
+  m3d.remove('person', id);
+  delete testPass[id]; delete sel[id];
   renderPass(); syncLines();
 });
 socket.on('clear_all_test_objects', () => {
-  for (const m of [...Object.values(testMarkers), ...Object.values(passMarkers)]) map.removeLayer(m);
-  for (const o of [testMarkers, passMarkers, testJeeps, testPass, alerts, sel]) for (const k of Object.keys(o)) delete o[k];
+  for (const p of Object.keys(testJeeps)) m3d.remove('jeep', p);
+  for (const id of Object.keys(testPass)) m3d.remove('person', id);
+  for (const o of [testJeeps, testPass, alerts, sel]) for (const k of Object.keys(o)) delete o[k];
   stopMoves(); renderJeeps(); renderPass(); syncLines(); log('Cleared all test objects.');
 });
 
@@ -497,11 +470,13 @@ socket.on('alert_cleared', d => { if (alerts[d.plate]) { delete alerts[d.plate];
 socket.on('test_ping_acknowledged', d => log(`${d.id} saw that ${d.plate} acknowledged.`));
 socket.on('test_ping_expired', d => { delete alerts[d.plate]; renderJeeps(); log(`${d.id}'s ping to ${d.plate} ended (${d.reason}).`); });
 socket.on('test_ping_result', r => {
+  simOnResult(r);
   if (r.error) log(`${r.id}: ${r.error}`);
   else log(`${r.id} pinged ${r.plate} from ${Math.round(r.distance)} m${r.driverOnline ? '' : ' (no driver online)'}.`);
 });
 
 /* ---------- auto-drive ---------- */
+// The jeepney is moved by telling the server each step. The server's echo glides the 3D model and turns it to face the way it is going.
 function stopMoves() { for (const p of Object.keys(moveTimers)) { clearInterval(moveTimers[p]); delete moveTimers[p]; } }
 $('auto').onchange = e => { if (!e.target.checked) stopMoves(); };
 async function roadRoute(aLat, aLon, bLat, bLon) {
@@ -513,30 +488,214 @@ async function roadRoute(aLat, aLon, bLat, bLon) {
   return [[aLat, aLon], [bLat, bLon]];
 }
 socket.on('admin_route_to_passenger', async ({ plate, passLat, passLon, passengerId }) => {
-  if (!$('auto').checked || !testMarkers[plate]) return; // only test jeepneys can be driven from here
-  const start = testMarkers[plate].getLatLng();
+  if (sim.running || !$('auto').checked || !testJeeps[plate]) return; // (the demo drives its own jeepneys) only test jeepneys can be driven from here
+  const start = jeepLatLng(plate);
+  if (!start) return;
   log(`${plate} is driving to the passenger…`);
   const path = await roadRoute(start.lat, start.lng, passLat, passLon);
   if (moveTimers[plate]) clearInterval(moveTimers[plate]);
   let i = 0;
   moveTimers[plate] = setInterval(() => {
-    if (!$('auto').checked || !testMarkers[plate] || i >= path.length) {
+    if (!$('auto').checked || !testJeeps[plate] || i >= path.length) {
       clearInterval(moveTimers[plate]); delete moveTimers[plate];
-      if ($('auto').checked && testMarkers[plate]) {
+      if ($('auto').checked && testJeeps[plate]) {
         log(`${plate} arrived.`);
         if (passengerId && $('autoboard').checked && testPass[passengerId] && !testPass[passengerId].boarded) socket.emit('admin_test_board', { id: passengerId, plate });
       }
       return;
     }
     const [lat, lon] = path[i++];
-    testMarkers[plate].setLatLng([lat, lon]);
     socket.emit('admin_move_test_jeepney', { plate, lat, lon });
-    syncLines();
   }, 500);
 });
 
+/* ---------- automatic demo ---------- */
+// Runs in this admin tab: it spawns test jeepneys that drive back and forth along real roads, and test passengers that
+// walk to the roadside, ping, get picked up, ride, get off and walk away. Everything goes through the normal admin events.
+const SIM_SPEED = 9;            // jeepney speed in m/s at 1x (about 32 km/h)
+const SIM_WALK = 1.4;           // walking speed in m/s
+const SIM_MAX_RIDERS = 18;      // stay under the 20-seat limit
+const sim = { running: false, jeeps: [], pax: [], qJ: [], qP: [], timer: null, last: 0, mult: 1, wantPax: 6, done: 0, token: 0 };
+const rnd = (a, b) => a + Math.random() * (b - a);
+const offsetPt = (p, meters, ang) => [p[0] + meters * Math.cos(ang) / 110540, p[1] + meters * Math.sin(ang) / (111320 * Math.cos(p[0] * Math.PI / 180))];
+
+function simStatus(t) { $('sim-status').textContent = t; }
+function setSimUi() {
+  $('sim-start').disabled = sim.running; $('sim-stop').disabled = !sim.running;
+  for (const id of ['sim-jeeps', 'sim-pax', 'sim-speed']) $(id).disabled = sim.running;
+}
+function cumulative(path) { const c = [0]; for (let i = 1; i < path.length; i++) c.push(c[i - 1] + hav(path[i - 1], path[i])); return c; }
+async function roadPath(pts) {
+  try {
+    const r = await fetch(`https://router.project-osrm.org/route/v1/driving/${pts.map(p => p[1] + ',' + p[0]).join(';')}?overview=full&geometries=geojson`, { signal: AbortSignal.timeout(8000) });
+    const j = await r.json();
+    if (j.routes && j.routes[0]) return j.routes[0].geometry.coordinates.map(c => [c[1], c[0]]);
+  } catch (e) { console.error('Routing error', e); }
+  return null;
+}
+// a road route through three random spots near the map centre (straight lines if the routing service is down)
+async function buildPath(c) {
+  let pts = null;
+  for (let t = 0; t < 3; t++) {
+    pts = [0, 1, 2].map(() => [c.lat + rnd(-0.011, 0.011), c.lng + rnd(-0.011, 0.011)]);
+    const p = await roadPath(pts);
+    if (p && p.length > 5) { const cum = cumulative(p); if (cum[cum.length - 1] > 600) return { path: p, cum, L: cum[cum.length - 1] }; }
+  }
+  const cum = cumulative(pts);
+  return { path: pts, cum, L: cum[cum.length - 1] };
+}
+function posAt(j, s) {
+  const { path, cum } = j;
+  if (s <= 0) return path[0];
+  if (s >= j.L) return path[path.length - 1];
+  let i = 1; while (i < cum.length - 1 && cum[i] < s) i++;
+  const f = (s - cum[i - 1]) / ((cum[i] - cum[i - 1]) || 1);
+  return [path[i - 1][0] + (path[i][0] - path[i - 1][0]) * f, path[i - 1][1] + (path[i][1] - path[i - 1][1]) * f];
+}
+
+async function startSim() {
+  if (sim.running) return;
+  const tok = ++sim.token;
+  const nJ = Math.min(6, Math.max(1, Math.round(Number($('sim-jeeps').value) || 3)));
+  Object.assign(sim, { running: true, jeeps: [], pax: [], qJ: [], qP: [], done: 0, mult: Number($('sim-speed').value) || 1 });
+  sim.wantPax = Math.min(12, Math.max(1, Math.round(Number($('sim-pax').value) || 6)));
+  setSimUi(); simStatus('Building routes on real roads…');
+  const c = map.getCenter();
+  m3d.flyTo(c.lat, c.lng, 14.5);
+  const pool = ROUTES.filter(r => r !== 'UNASSIGNED').sort(() => Math.random() - 0.5);
+  for (let i = 0; i < nJ; i++) {
+    const built = await buildPath(c);
+    if (!sim.running || tok !== sim.token) return;      // stopped while building
+    const j = { plate: null, ...built, s: 0, dir: 1, dwellUntil: 0, riders: new Set(), lat: built.path[0][0], lon: built.path[0][1], dead: false };
+    sim.jeeps.push(j); sim.qJ.push(j);
+    socket.emit('admin_place_test_jeepney', { lat: j.lat, lon: j.lon, route: pool.length ? pool[i % pool.length] : 'UNASSIGNED' });
+  }
+  for (let i = 0; i < sim.wantPax; i++) spawnPax();
+  sim.last = Date.now();
+  sim.timer = setInterval(simTick, 1000);                // one move per second keeps the jeepney heading accurate
+  log(`Simulation started: ${nJ} jeepneys, ${sim.wantPax} passengers, ${sim.mult}x speed.`);
+}
+function stopSim(clear) {
+  const was = sim.running;
+  sim.running = false; sim.token++; clearInterval(sim.timer); sim.timer = null;
+  if (clear) {
+    for (const p of sim.pax) if (p.id) socket.emit('admin_delete_test_passenger', p.id);
+    for (const j of sim.jeeps) if (j.plate) socket.emit('admin_delete_test_jeepney', j.plate);
+  }
+  sim.jeeps = []; sim.pax = []; sim.qJ = []; sim.qP = [];
+  setSimUi(); simStatus('Stopped.');
+  if (was) log('Simulation stopped.');
+}
+$('sim-start').onclick = startSim;
+$('sim-stop').onclick = () => stopSim(true);
+
+function spawnPax() {
+  if (!sim.running) return;
+  const live = sim.jeeps.filter(j => !j.dead);
+  if (!live.length) return;
+  const j = live[Math.floor(Math.random() * live.length)];
+  const sp = rnd(0.1, 0.9) * j.L, stop = posAt(j, sp), start = offsetPt(stop, rnd(40, 70), rnd(0, 6.283));
+  const p = { id: null, jeep: j, sp, stop, lat: start[0], lon: start[1], state: 'walking', pingAt: Date.now() + rnd(2000, 6000) / sim.mult, ackAt: 0, acked: false, destS: 0, rideJeep: null, leaveTo: null };
+  sim.pax.push(p); sim.qP.push(p);
+  socket.emit('admin_place_test_passenger', { lat: p.lat, lon: p.lon });
+}
+// the server answers each placement with an update: that is how a spawned object learns its id
+function simOnJeep(d) { if (sim.running && sim.qJ.length) sim.qJ.shift().plate = d.plate; }
+function simOnPax(d) { if (sim.running && sim.qP.length) sim.qP.shift().id = d.id; }
+function simOnResult(r) {
+  const p = sim.pax.find(x => x.id === r.id);
+  if (!p || !r.error) return;
+  if (p.state === 'riding') { if (p.rideJeep) p.rideJeep.riders.delete(p.id); p.rideJeep = null; p.state = 'waiting'; p.pingAt = Date.now() + 3000; }   // boarding refused
+  else if (p.state === 'pinged') { p.state = 'waiting'; p.pingAt = Date.now() + 3000 / sim.mult; }                                                      // ping refused
+}
+
+function simTick() {
+  if (!sim.running) return;
+  const now = Date.now(), dt = Math.min(3, (now - sim.last) / 1000);
+  sim.last = now;
+  for (const j of sim.jeeps) {
+    if (!j.plate || j.dead) continue;
+    if (!testJeeps[j.plate]) { j.dead = true; continue; }   // removed by hand
+    simMove(j, now, dt);
+  }
+  for (const p of sim.pax.slice()) {
+    if (!p.id) continue;
+    if (p.jeep.dead && p.state !== 'leaving') { simRemovePax(p); continue; }
+    simPax(p, now, dt);
+  }
+  if (sim.jeeps.length && sim.jeeps.every(j => j.dead)) { stopSim(true); log('Simulation stopped: all its jeepneys were removed.'); return; }
+  simStatus(`${sim.jeeps.filter(j => !j.dead).length} jeepneys · ${sim.pax.length} passengers · ${sim.done} rides completed`);
+}
+
+function simMove(j, now, dt) {
+  if (now < j.dwellUntil) return;                          // stopped to let people on or off
+  const s0 = j.s;
+  let s1 = s0 + j.dir * SIM_SPEED * sim.mult * dt, turn = 0;
+  if (s1 >= j.L) { s1 = j.L; turn = -1; } else if (s1 <= 0) { s1 = 0; turn = 1; }
+  const lo = Math.min(s0, s1) - 1, hi = Math.max(s0, s1) + 1;
+  let stopAt = null;
+  const consider = x => { if (x >= lo && x <= hi && (stopAt === null || Math.abs(x - s0) < Math.abs(stopAt - s0))) stopAt = x; };
+  for (const p of sim.pax) {
+    if (p.jeep !== j) continue;
+    if (p.state === 'pinged' && j.riders.size < SIM_MAX_RIDERS) consider(p.sp);   // a waiting passenger who pinged
+    else if (p.state === 'riding') consider(p.destS);                              // a rider's stop
+  }
+  if (stopAt !== null) s1 = stopAt; else if (turn) j.dir = turn;                    // turn around at the end of the route
+  j.s = s1;
+  const ll = posAt(j, s1); j.lat = ll[0]; j.lon = ll[1];
+  socket.emit('admin_move_test_jeepney', { plate: j.plate, lat: j.lat, lon: j.lon });
+  if (stopAt === null) return;
+  j.dwellUntil = now + 2500 / sim.mult;
+  for (const p of sim.pax.slice()) {
+    if (p.jeep !== j) continue;
+    if (p.state === 'pinged' && Math.abs(p.sp - stopAt) <= 14 && j.riders.size < SIM_MAX_RIDERS) simBoard(p, j);
+    else if (p.state === 'riding' && Math.abs(p.destS - stopAt) <= 14) simDrop(p, j);
+  }
+}
+function simBoard(p, j) {
+  socket.emit('admin_test_board', { id: p.id, plate: j.plate });
+  p.state = 'riding'; p.rideJeep = j; j.riders.add(p.id);
+  const ride = rnd(350, 1000);
+  let d = Math.min(j.L, Math.max(0, p.sp + j.dir * ride));
+  if (Math.abs(d - p.sp) < 80) d = Math.min(j.L, Math.max(0, p.sp - j.dir * ride));
+  p.destS = d;
+}
+function simDrop(p, j) {
+  socket.emit('admin_test_disembark', { id: p.id });
+  j.riders.delete(p.id); p.rideJeep = null; p.state = 'leaving'; sim.done++;
+  p.lat = j.lat; p.lon = j.lon;
+  p.leaveTo = offsetPt([j.lat, j.lon], rnd(20, 35), rnd(0, 6.283));
+}
+function simWalk(p, to, step) {
+  const d = hav([p.lat, p.lon], to);
+  if (d <= step) { p.lat = to[0]; p.lon = to[1]; }
+  else { const f = step / d; p.lat += (to[0] - p.lat) * f; p.lon += (to[1] - p.lon) * f; }
+  socket.emit('admin_move_test_passenger', { id: p.id, lat: p.lat, lon: p.lon });
+  return d <= step;
+}
+function simPax(p, now, dt) {
+  const j = p.jeep, step = SIM_WALK * sim.mult * dt;
+  if (p.state === 'walking') { if (simWalk(p, p.stop, step)) p.state = 'waiting'; }            // walk to the roadside
+  else if (p.state === 'waiting') {
+    if (now >= p.pingAt && j.plate && hav([j.lat, j.lon], [p.lat, p.lon]) <= 1500) {          // the server only accepts pings within 2 km
+      socket.emit('admin_test_ping', { id: p.id, plate: j.plate });
+      p.state = 'pinged'; p.ackAt = now + 1500 / sim.mult; p.acked = false;
+    }
+  } else if (p.state === 'pinged') {
+    if (!p.acked && now >= p.ackAt) { socket.emit('driver_acknowledge', { plate: j.plate }); p.acked = true; }   // the "driver" sees the alert
+  } else if (p.state === 'leaving') {
+    if (simWalk(p, p.leaveTo, step)) simRemovePax(p);                                           // walk off, then vanish
+  }
+}
+function simRemovePax(p) {
+  sim.pax = sim.pax.filter(x => x !== p);
+  if (p.id) socket.emit('admin_delete_test_passenger', p.id);
+  if (sim.running) setTimeout(spawnPax, rnd(1000, 4000) / sim.mult);                            // a new passenger takes their place
+}
+
 function renderAll() { renderJeeps(); renderLive(); renderPass(); }
 renderAll();
+setSimUi();
 </script>
 </body>
 </html>
