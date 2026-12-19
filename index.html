@@ -755,7 +755,7 @@ async function askAI(text) {
   addMsg(text, 'user');
   const typing = addMsg('Typing…', 'bot');
   try {
-    const r = await fetch('/api/ask-ai', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ message: text, history: history.slice(-6) }) });
+    const r = await fetch('/api/ask-ai', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ message: text, history: history.slice(-6), loc: me }) });
     const data = await r.json();
     const reply = data.reply || data.error || 'Something went wrong.';
     typing.textContent = reply;
@@ -766,5 +766,7 @@ async function askAI(text) {
 
 renderList();
 </script>
+ <script src="/reports.js"></script>
+<script>PPReports.init({ socket, map, getPos: () => me, decoratePlan: true });</script>
 </body>
 </html>
