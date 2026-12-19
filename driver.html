@@ -393,5 +393,11 @@ socket.on('ping_cancelled', d => {
 });
 $('ack').onclick = () => { socket.emit('driver_acknowledge', { plate }); $('alert').style.display = 'none'; };
 </script>
+  <script src="/reports.js"></script>
+<script src="/driver-voice.js"></script>
+<script>
+PPReports.init({ socket, map: m3d.map, getPos: () => lastPos ? [lastPos.lat, lastPos.lon] : null, right: 84, bottom: 16 });
+DriverVoice.init({ socket });
+</script>
 </body>
 </html>
