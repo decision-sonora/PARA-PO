@@ -4,7 +4,7 @@ const { SerialPort } = require('serialport');
 const { ReadlineParser } = require('@serialport/parser-readline');
 const socketIo = require('socket.io');
 const path = require('path');
-const { execFile } = require('child_process');
+const { exec } = require('child_process');
 
 const app = express();
 const server = http.createServer(app);
@@ -20,7 +20,7 @@ app.get('/', (req, res) => {
 
 // --- SERIAL PORT SETUP ---
 // ⚠️ CHANGE 'COM3' TO YOUR ESP32'S ACTUAL PORT (e.g., COM4, COM5)!
-const port = new SerialPort({ path: process.env.SERIAL_PORT || 'COM3', baudRate: 115200 });
+const port = new SerialPort({ path: 'COM3', baudRate: 115200 }); 
 
 port.on('error', (err) => {
     console.log("\n⚠️ SERIAL PORT ERROR:", err.message);
@@ -52,33 +52,34 @@ parser.on('data', (data) => {
 });
 
 // ==========================================
-// SMS ADB BRIDGE
+// SMS ADB BRIDGE (Hidden Automation)
 // ==========================================
-// Set ADB_PATH in the environment if adb is not on your PATH.
-const ADB = process.env.ADB_PATH || 'adb';
-const shq = (s) => `'${String(s).replace(/'/g, `'\\''`)}'`;
-
 app.post('/send-sms', (req, res) => {
-    const phoneNumber = String(req.body.phone || '').replace(/[\s-]/g, '');
-    const lat = Number(req.body.lat), lon = Number(req.body.lon);
-    // Validate: these values end up in a shell command on the phone.
-    if (!/^\+?\d{5,15}$/.test(phoneNumber) || !isFinite(lat) || !isFinite(lon)) {
-        return res.status(400).json({ status: 'error', message: 'Invalid phone number or coordinates.' });
-    }
-    const message = `PARA-PO Location: ${lat}, ${lon}\nMap: https://maps.google.com/?q=${lat},${lon}`;
-    const shellCmd = `am start -a android.intent.action.SENDTO -d ${shq('sms:' + phoneNumber)} --es sms_body ${shq(message)} --ez exit_on_sent true`;
+    const phoneNumber = req.body.phone;
+    const lat = req.body.lat;
+    const lon = req.body.lon;
+    const mapLink = `http://maps.google.com/?q=${lat},${lon}`;
+    
+    // The message that will be sent
+    const message = `PARA-PO Location: ${lat}, ${lon}\nMap: ${mapLink}`;
+
+    // Your exact ADB path!
+    const adbPath = 'C:\\Users\\viato\\Downloads\\platform-tools-latest-windows\\platform-tools\\adb.exe'; 
+    
+    // Command to open SMS app with pre-filled number and message
+    const adbCommand = `"${adbPath}" shell am start -a android.intent.action.SENDTO -d sms:${phoneNumber} --es sms_body "${message}" --ez exit_on_sent true`;
 
     console.log("Triggering SMS to " + phoneNumber + "...");
 
-    // execFile (no local shell) so nothing in the request can be run on this computer
-    execFile(ADB, ['shell', shellCmd], { timeout: 15000, windowsHide: true }, (error) => {
+    exec(adbCommand, (error, stdout, stderr) => {
         if (error) {
             console.error("ADB Error: ", error.message);
-            return res.status(500).json({ status: 'error', message: 'Phone not connected via USB, or adb was not found (set ADB_PATH).' });
+            return res.status(500).json({ status: 'error', message: 'Phone not connected via USB or ADB path is wrong.' });
         }
-        // Wait for the SMS app to open, then press Send (KeyEvent 66 = Enter)
+        
+        // Wait 1.5 seconds for the SMS app to open, then press the "Send" button (KeyEvent 66 = Enter)
         setTimeout(() => {
-            execFile(ADB, ['shell', 'input', 'keyevent', '66'], { timeout: 8000, windowsHide: true }, (err) => {
+            exec(`"${adbPath}" shell input keyevent 66`, (err) => {
                 if (!err) {
                     console.log("SMS Sent successfully!");
                     res.json({ status: 'success' });
@@ -135,9 +136,8 @@ simulationLoop();
 // ==========================================
 // START SERVER
 // ==========================================
-const PORT = Number(process.env.PORT) || 8080;
-server.listen(PORT, () => {
+server.listen(8080, () => {
     console.log("=========================================");
-    console.log("Website running at http://127.0.0.1:" + PORT);
+    console.log("Website running at http://127.0.0.1:8080");
     console.log("=========================================");
 });
