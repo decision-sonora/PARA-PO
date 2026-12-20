@@ -76,22 +76,12 @@ select option { background: var(--bg); color: var(--text); }
 .brand .theme-toggle { margin-left: 0; color: var(--pearl); border: 1px solid rgba(255,255,255,.4); background: rgba(255,255,255,.12); box-shadow: none; }
 .brand .theme-toggle:hover { color: var(--gold); border-color: var(--gold); }
 
-/* ---------- the name, painted like a jeepney destination sign: black plate, gold edge, hand-lettered yellow name,
-   a condensed coral line below it, and a four-point star on each side (see the Cubao / Manila / Cebu signs) ---------- */
+/* ---------- the name: the PARA-PO logo art (parapo-title.png, transparent). The words stay in the HTML for screen readers. ---------- */
 .pp-word {
-  display: flex; flex-direction: column; align-items: center; min-width: 0; flex: 0 1 auto; text-align: center;
-  padding: 6px 11px 7px; background: #0d0806; border: 2.5px solid var(--gold); border-radius: 5px;
-  box-shadow: 0 0 0 1.5px #0d0806, 0 0 0 3px rgba(242,182,61,.45), 0 6px 14px rgba(0,0,0,.4);
-  font-family: var(--font-paint); font-size: 28px; line-height: .95; letter-spacing: 1.6px; color: #ffd62e; text-shadow: 2px 2px 0 #b02a1f;
+  display: block; flex: 0 0 auto; width: 141px; height: 76px; font-size: 0; line-height: 0; color: transparent; text-shadow: none; overflow: hidden;
+  background: url(/parapo-title.png) center / contain no-repeat; filter: drop-shadow(0 3px 5px rgba(0,0,0,.35));
 }
-.pp-word small {
-  display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 5px; max-width: 100%; white-space: nowrap;
-  font: 400 12.5px/1 var(--font-tall); letter-spacing: .8px; text-transform: uppercase; text-shadow: none; color: #ff7d6e;
-}
-.pp-word small::before, .pp-word small::after {
-  content: ''; flex: none; width: 8px; height: 8px; background: #ff7d6e;
-  clip-path: polygon(50% 0, 63% 37%, 100% 50%, 63% 63%, 50% 100%, 37% 63%, 0 50%, 37% 37%);
-}
+.pp-word small { display: none; }
 
 /* ---------- glass panels ---------- */
 #sidebar, #chat, .cap {
@@ -239,8 +229,8 @@ html[data-theme="light"] #netbar { color: #8a5400; }
 #login h1 { font-family: var(--font-sign); font-weight: 400; letter-spacing: .3px; }
 .login-brand { display: flex; align-items: center; gap: 14px; margin-bottom: 18px; color: var(--text); }
 .login-brand .pp-seal { --s: 62px; }
-.login-brand .pp-word { font-size: 34px; }
-.login-brand .pp-word small { font-size: 14px; }
+.login-brand .pp-word { width: 170px; height: 92px; }
+html[data-theme="light"] .login-brand .pp-word { filter: invert(1) drop-shadow(0 2px 3px rgba(0,0,0,.2)); }   /* white art on a light page would vanish */
 #login-err, #alert { color: var(--red); }
 #alert { background: rgba(238,90,72,.14); border: 1px solid var(--red); border-radius: 14px; }
 .stepper button { background: linear-gradient(180deg, #f8cb62, #e8a41f); color: var(--accent-ink); border: 1px solid rgba(255,255,255,.35); box-shadow: 0 6px 14px rgba(232,164,31,.25); font-weight: 800; }
