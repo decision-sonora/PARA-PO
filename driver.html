@@ -124,7 +124,7 @@ const NAV_VIEW = { zoom: 18, pitch: 60 };
 function setMyColor(c) {
   if (c === myColor) return;
   myColor = c;
-  if (m3d.has('jeep', 'me')) m3d.upsert('jeep', 'me', { color: c, ring: { color: c, radius: 100 } });
+  if (m3d.has('jeep', 'me')) m3d.upsert('jeep', 'me', { color: c, ring: { color: c, radius: 350 } });
   for (const id in lines) lines[id].setColor(c);
 }
 socket.on('jeepney_update', d => { if (d.plate === plate) setMyColor(jeepColor(d)); });
@@ -308,7 +308,7 @@ async function send() {
 }
 function drawMe(hint) {
   if (!lastPos) return;
-  m3d.upsert('jeep', 'me', { lat: lastPos.lat, lon: lastPos.lon, heading: hint, color: myColor, ring: { color: myColor, radius: 100 } });
+  m3d.upsert('jeep', 'me', { lat: lastPos.lat, lon: lastPos.lon, heading: hint, color: myColor, ring: { color: myColor, radius: 350 } });
   if (!viewStarted) { viewStarted = true; startNav(); }
   syncPings();
 }
