@@ -1110,6 +1110,7 @@ const pageFile = (name) => {
 };
 
 app.get('/health', (req, res) => res.json({ ok: true, jeepneys: Object.keys(activeJeepneys).length, routesReady, routes: getProgress() }));
+app.get('/favicon.ico', (req, res) => res.sendFile(pageFile('favicon.png')));   // browsers ask for this by default
 app.get('/', (req, res) => res.sendFile(pageFile('index.html')));
 app.get('/driver', (req, res) => res.sendFile(pageFile('driver.html')));
 app.get(ADMIN_PATH, (req, res) => res.sendFile(pageFile('admin.html')));
