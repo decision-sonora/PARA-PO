@@ -1,0 +1,847 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PARA-PO Passenger App</title>
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#121212;--panel:rgba(30,30,30,.88);--card:#1e1e1e;--line:#333;--text:#fff;--dim:#a0a0a0;--green:#a3e635;--red:#ef4444;--amber:#fbbf24;--blue:#38bdf8}
+*{box-sizing:border-box}
+body{font-family:'Inter',sans-serif;margin:0;height:100vh;height:100dvh;background:var(--bg);color:var(--text);overflow:hidden}
+button,input{font-family:inherit}
+:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+.ic{flex-shrink:0;vertical-align:-3px}
+#map{position:absolute;inset:0;z-index:1}
+#sidebar{position:absolute;top:20px;left:20px;bottom:20px;width:360px;background:var(--panel);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border-radius:16px;border:1px solid var(--line);padding:24px;z-index:1000;display:flex;flex-direction:column;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+#find{flex-shrink:0}
+h2{margin:0 0 16px;font-size:22px;font-weight:600;letter-spacing:-.5px;display:flex;align-items:center;gap:10px}
+#conn{width:12px;height:12px;border-radius:50%;background:var(--amber);box-shadow:0 0 10px var(--amber)}
+#conn.on{background:var(--green);box-shadow:0 0 10px var(--green)}
+#conn.off{background:var(--red);box-shadow:0 0 10px var(--red)}
+
+/* route data loading bar */
+.routebar{flex-shrink:0;margin:0 0 16px;padding:10px 12px 12px;border:1px solid var(--line);border-radius:10px;background:rgba(255,255,255,.03)}
+.routebar[hidden]{display:none}
+.rb-top{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:12px;color:var(--dim);font-weight:500;margin-bottom:8px}
+.rb-top b{color:var(--green);font-weight:700;font-variant-numeric:tabular-nums}
+.rb-track{height:6px;border-radius:999px;background:#2a2a2a;overflow:hidden}
+#rb-fill{height:100%;width:0;border-radius:999px;background:linear-gradient(90deg,#84cc16,#a3e635);transition:width .5s ease}
+.routebar.busy #rb-fill{background-size:200% 100%;background-image:linear-gradient(90deg,#84cc16,#bef264,#84cc16);animation:rbflow 1.6s linear infinite}
+@keyframes rbflow{to{background-position:-200% 0}}
+
+.btn{background:#2a2a2a;color:#fff;border:1px solid #444;padding:11px;border-radius:8px;cursor:pointer;font-weight:600;font-size:13px;transition:.2s;display:flex;justify-content:center;align-items:center;gap:8px}
+.btn:hover:not(:disabled){background:#333;border-color:#555}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.green{color:var(--green);border-color:rgba(163,230,53,.35)}
+.btn.solid{background:var(--green);color:#000;border:none;font-weight:700}
+.btn.solid:hover:not(:disabled){background:#bcf258}
+.btn.red{color:#fca5a5;border-color:rgba(239,68,68,.4)}
+.search-form{display:flex;margin-bottom:12px}
+.search-form input{flex:1;min-width:0;padding:12px 14px;border-radius:8px 0 0 8px;border:1px solid var(--line);border-right:none;background:#1a1a1a;color:#fff;outline:none}
+.search-form .btn{border-radius:0 8px 8px 0;padding:0 16px}
+#dest-input{border-color:rgba(56,189,248,.45)}
+#dest-btn{color:var(--blue);border-color:rgba(56,189,248,.45)}
+.loc-row{display:flex;gap:10px;margin-bottom:14px}
+.loc-row .btn{flex:1;font-size:12px}
+.btn.active{background:rgba(163,230,53,.2);border-color:var(--green);color:var(--green)}
+#explore-btn{width:100%;margin-bottom:14px;color:var(--amber);border-color:rgba(251,191,36,.45)}
+#explore{display:none;flex:1;min-height:0;overflow-y:auto}
+.chip{display:inline-flex;align-items:center;gap:6px;background:#2a2a2a;border:1px solid #444;border-radius:999px;padding:6px 11px;font-size:12px;cursor:pointer;color:#fff;font-weight:600;white-space:nowrap}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+.chip:hover{background:#333}
+.chip.on{background:rgba(251,191,36,.18);border-color:var(--amber);color:var(--amber)}
+.tips{background:rgba(251,191,36,.08);border:1px solid rgba(251,191,36,.3);border-radius:12px;padding:12px;margin-bottom:12px;font-size:13px;line-height:1.5;color:#e8d9a8}
+.tips b{color:#fff}
+.place .pair{display:flex;gap:8px}
+.place .pair .btn{margin-top:10px}
+.place .tip{display:flex;gap:6px;align-items:flex-start;font-size:12px;color:#c9b97a;margin-top:6px;line-height:1.4}
+.place .tip .ic{margin-top:1px;color:var(--amber)}
+.pl-name{display:flex;align-items:center;gap:8px}
+.pl-name .ic{color:var(--green)}
+#chips{display:flex;gap:6px;overflow-x:auto;padding:10px 12px;border-top:1px solid var(--line);background:#1a1a1a}
+#plan{max-height:34vh;overflow-y:auto}
+.plan{background:rgba(56,189,248,.08);border:1px solid rgba(56,189,248,.35);border-radius:12px;padding:12px;margin-bottom:12px}
+.plan .meta{line-height:1.45}
+.plan .rt{margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,.08)}
+.plan .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+.plan .note{font-size:11px;color:#777;margin-top:8px}
+.plan-title{display:inline-flex;align-items:center;gap:8px}
+.plan-title .ic{color:var(--blue)}
+#list{flex:1;overflow-y:auto;min-height:0}
+.list-head{font-size:12px;color:var(--dim);font-weight:600;margin:4px 0 8px}
+.card{background:var(--card);padding:14px;margin-bottom:10px;border-radius:12px;border:1px solid var(--line)}
+.card.pinged{border-color:rgba(163,230,53,.5)}
+.card.way{border-color:rgba(56,189,248,.5)}
+.card-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.card strong{font-size:15px}
+.meta{font-size:13px;color:var(--dim);margin-top:4px}
+.badge{font-size:11px;font-weight:700;padding:3px 9px;border-radius:12px;white-space:nowrap}
+.badge.open{background:rgba(163,230,53,.15);color:var(--green)}
+.badge.full{background:rgba(239,68,68,.2);color:var(--red)}
+.badge.way{background:rgba(56,189,248,.18);color:var(--blue);display:inline-flex;align-items:center;gap:5px}
+.badge.custom{background:rgba(251,191,36,.15);color:var(--amber)}
+.badge.est{background:rgba(251,191,36,.12);color:var(--amber);border:1px dashed var(--amber);display:inline-flex;align-items:center;gap:5px}
+#netbar{display:none;position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:2500;max-width:min(92vw,460px);background:#1e1e1e;border:1px dashed var(--amber);color:var(--amber);padding:9px 14px;border-radius:10px;font-size:13px;font-weight:600;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.5);pointer-events:none}
+#netbar.show{display:block}
+.card .btn{width:100%;margin-top:10px}
+.card .pair{display:flex;gap:8px}
+.empty{color:#888;font-size:14px;line-height:1.5}
+#nearby{display:none;background:rgba(239,68,68,.15);color:#fca5a5;border:1px solid rgba(239,68,68,.3);padding:14px;border-radius:8px;font-weight:600;margin-bottom:12px;text-align:center}
+#nearby .ic{margin-right:6px}
+#ride{display:none;flex-direction:column;gap:12px}
+#ride .big{font-size:34px;font-weight:700}
+#disembark{padding:18px;font-size:17px;background:var(--red);border:none;animation:pulse 2s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(239,68,68,.7)}70%{box-shadow:0 0 0 14px rgba(239,68,68,0)}100%{box-shadow:0 0 0 0 rgba(239,68,68,0)}}
+
+/* "boarded here" pin (a map marker; the jeepney, person and flag are 3D models drawn by pp3d.js) */
+.board-pin{display:flex;flex-direction:column;align-items:center;transition:opacity 6s ease-out,filter 6s ease-out;pointer-events:none}
+.board-pin .tag{background:#1e1e1e;color:#a3e635;border:1px solid #a3e635;border-radius:8px;font-size:11px;font-weight:700;padding:3px 8px;white-space:nowrap}
+.board-pin .pin{line-height:0;margin-top:2px;color:#a3e635;filter:drop-shadow(0 0 5px #a3e635)}
+.board-pin .pin svg{fill:rgba(163,230,53,.25)}
+.board-pin.decay{opacity:0;filter:grayscale(1) blur(3px)}
+
+#toasts{position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:20000;display:flex;flex-direction:column;gap:8px;width:min(90vw,420px);pointer-events:none}
+.toast{background:#1e1e1e;border:1px solid #444;border-left:4px solid var(--green);padding:12px 14px;border-radius:8px;font-size:14px;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+.toast.err{border-left-color:var(--red)}
+#chat-toggle{position:absolute;bottom:30px;right:30px;background:#1e1e1e;color:var(--green);border:1px solid #333;border-radius:50%;width:60px;height:60px;cursor:pointer;z-index:3000;box-shadow:0 10px 25px rgba(0,0,0,.5);display:grid;place-items:center}
+#chat{display:none;position:absolute;bottom:100px;right:30px;width:340px;background:var(--panel);backdrop-filter:blur(20px);border-radius:16px;border:1px solid var(--line);box-shadow:0 15px 40px rgba(0,0,0,.6);flex-direction:column;z-index:2000;overflow:hidden}
+#chat-head{background:rgba(0,0,0,.3);padding:14px 16px;font-weight:600;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line)}
+#chat-head span{display:flex;align-items:center;gap:8px}
+#chat-head span .ic{color:var(--green)}
+#chat-head button{background:none;border:none;color:#888;cursor:pointer;display:grid;place-items:center;padding:4px}
+#chat-msgs{height:300px;padding:16px;overflow-y:auto;display:flex;flex-direction:column;gap:10px}
+.msg{padding:10px 14px;border-radius:12px;max-width:85%;font-size:14px;line-height:1.5;white-space:pre-wrap;word-wrap:break-word}
+.msg.bot{background:#2a2a2a;align-self:flex-start;color:#ddd;border-bottom-left-radius:4px}
+.msg.user{background:rgba(163,230,53,.15);color:var(--green);border:1px solid rgba(163,230,53,.2);align-self:flex-end;border-bottom-right-radius:4px}
+#chat-form{display:flex;gap:10px;padding:12px;border-top:1px solid var(--line);background:#1a1a1a}
+#chat-input{flex:1;min-width:0;padding:11px;border:1px solid var(--line);border-radius:8px;outline:none;background:#121212;color:#fff}
+::-webkit-scrollbar{width:6px}::-webkit-scrollbar-thumb{background:#444;border-radius:10px}
+@media(max-width:768px){
+ body{display:flex;flex-direction:column}
+ #map{position:relative;inset:auto;height:46%;width:100%;flex-shrink:0}
+ #sidebar{position:relative;inset:auto;flex:1;min-height:0;width:100%;border-radius:0;border:none;border-top:1px solid var(--line);padding:14px;z-index:1000;overflow-y:auto}
+ #list{flex:none;overflow:visible}
+ h2{margin-bottom:12px;font-size:20px}
+ .routebar{margin-bottom:12px;padding:8px 10px 10px}
+ .loc-row{margin-bottom:12px}
+ #plan{max-height:30vh}
+ #chat{position:fixed;bottom:0;right:0;width:100%;border-radius:20px 20px 0 0;z-index:10000}
+ #chat-msgs{height:45vh}
+ #chat-toggle{position:fixed;bottom:16px;right:16px;width:52px;height:52px;z-index:3000}
+}
+/* one scroll area for the whole panel (no scrolling inside scrolling) and slightly tighter spacing */ #sidebar{overflow-y:auto;overscroll-behavior:contain} #sidebar>*{flex-shrink:0} #find,#list,#explore,#plan{flex:none;min-height:0;max-height:none;overflow:visible} h2{margin-bottom:12px} .search-form{margin-bottom:8px} .loc-row{margin-bottom:10px} #explore-btn{margin-bottom:10px} .routebar{margin-bottom:10px} .plan{margin-bottom:10px} .card{padding:12px;margin-bottom:8px} .card .meta{margin-top:3px} .card>.btn{width:calc(50% - 4px);display:inline-flex;margin-top:8px;font-size:12px;padding:9px 6px} .card>.btn+.btn{margin-left:8px} .card>.btn:only-of-type{width:100%} @media(prefers-reduced-motion:reduce){#disembark,.routebar.busy #rb-fill{animation:none}*{transition:none!important}}
+</style>
+<link rel="stylesheet" href="/theme.css">
+<script src="/theme.js"></script>
+</head>
+<body>
+<div id="netbar" role="status" aria-live="polite"></div>
+<div id="toasts" aria-live="polite"></div>
+<div id="sidebar">
+  <h2><span id="conn" title="Connecting"></span>PARA-PO Live<button id="theme-toggle" class="theme-toggle" type="button"></button></h2>
+  <div id="routebar" class="routebar busy" hidden role="status" aria-live="polite">
+    <div class="rb-top"><span id="rb-label">Loading route data…</span><b id="rb-pct">0%</b></div>
+    <div class="rb-track"><div id="rb-fill"></div></div>
+  </div>
+  <div id="find">
+    <form id="search-row" class="search-form">
+      <input id="location-search" placeholder="Search where you are (Zamboanga)" autocomplete="off">
+      <button class="btn" id="search-btn" aria-label="Search" data-icon="search"></button>
+    </form>
+    <div class="loc-row">
+      <button class="btn" id="auto-btn" data-icon="crosshair" data-size="16">Use my location</button>
+      <button class="btn" id="manual-btn" data-icon="pointer" data-size="16">Pick on map</button>
+    </div>
+    <form id="dest-row" class="search-form">
+      <input id="dest-input" placeholder="Where are you going?" autocomplete="off">
+      <button class="btn" id="dest-btn" aria-label="Find a route" data-icon="navigation"></button>
+    </form>
+    <button class="btn" id="explore-btn" data-icon="compass" data-size="16">Explore Zamboanga (tourist guide)</button>
+    <div id="plan" aria-live="polite"></div>
+  </div>
+  <div id="explore"></div>
+  <div id="nearby" data-icon="alert" data-size="16">A jeepney is within 100 m. Look outside!</div>
+  <div id="list"></div>
+  <div id="ride">
+    <div class="meta">You are riding</div>
+    <div class="big" id="ride-plate"></div>
+    <div class="meta" id="ride-info"></div>
+    <button class="btn" id="disembark" data-icon="logout" data-size="20">I'm getting off</button>
+  </div>
+</div>
+<div id="map"></div>
+
+<button id="chat-toggle" aria-label="Open assistant" data-icon="message" data-size="26"></button>
+<div id="chat">
+  <div id="chat-head"><span data-icon="message" data-size="18">PARA-PO assistant</span><span style="display:flex;gap:8px;align-items:center"><button id="chat-new" type="button" title="Forget this conversation and start over" style="background:none;border:1px solid var(--line);color:var(--dim,#aaa);border-radius:8px;padding:3px 9px;font:600 11px Inter,sans-serif;cursor:pointer">New chat</button><button id="chat-close" aria-label="Close" data-icon="x" data-size="18"></button></span></div>
+  <div id="chat-msgs"><div class="msg bot">Mabuhay! I know every barangay, school, mall and tourist spot in Zamboanga City. Ask me for places to visit, food to try, fares, or how to get somewhere. To see the route and live jeepneys for a trip, set your location and type your destination in "Where are you going?".</div></div>
+  <div id="chips">
+    <button class="chip" data-q="What are the top tourist spots in Zamboanga City?" data-icon="star" data-size="13">Top spots</button>
+    <button class="chip" data-q="Which beaches or islands can I visit near Zamboanga City?" data-icon="sun" data-size="13">Beaches</button>
+    <button class="chip" data-q="What local food should I try in Zamboanga and where?" data-icon="utensils" data-size="13">Where to eat</button>
+    <button class="chip" data-q="Plan a one-day tourist itinerary in Zamboanga City using jeepneys." data-icon="calendar" data-size="13">Plan my day</button>
+    <button class="chip" data-q="How much is the jeepney fare and who gets a discount?" data-icon="dollar" data-size="13">Fares</button>
+  </div>
+  <form id="chat-form">
+    <input id="chat-input" placeholder="Type a question" maxlength="500" autocomplete="off">
+    <button class="btn solid" style="padding:0 16px">Send</button>
+  </form>
+</div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script src="https://unpkg.com/three@0.152.2/build/three.min.js"></script>
+<script src="/pp3d.js"></script>
+<script src="/estimate.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ---------- icons (inline SVG, no extra downloads) ---------- */
+const ICONS = {
+  search: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+  pin: '<path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/>',
+  navigation: '<polygon points="3 11 22 2 13 21 11 13 3 11"/>',
+  compass: '<circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/>',
+  crosshair: '<circle cx="12" cy="12" r="10"/><line x1="22" x2="18" y1="12" y2="12"/><line x1="6" x2="2" y1="12" y2="12"/><line x1="12" x2="12" y1="6" y2="2"/><line x1="12" x2="12" y1="22" y2="18"/>',
+  pointer: '<path d="M4.037 4.688a.495.495 0 0 1 .651-.651l16 6.5a.5.5 0 0 1-.063.947l-6.124 1.58a2 2 0 0 0-1.438 1.435l-1.579 6.126a.5.5 0 0 1-.947.063z"/>',
+  flag: '<path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" x2="4" y1="22" y2="15"/>',
+  bus: '<path d="M8 6v6"/><path d="M15 6v6"/><path d="M2 12h19.6"/><path d="M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3"/><circle cx="7" cy="18" r="2"/><path d="M9 18h5"/><circle cx="16" cy="18" r="2"/>',
+  user: '<path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
+  check: '<path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="m9 11 3 3L22 4"/>',
+  message: '<path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/>',
+  megaphone: '<path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/>',
+  logout: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/>',
+  back: '<path d="m12 19-7-7 7-7"/><path d="M19 12H5"/>',
+  calendar: '<rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/>',
+  bulb: '<path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/>',
+  alert: '<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/>',
+  x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+  star: '<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>',
+  utensils: '<path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/>',
+  bed: '<path d="M2 4v16"/><path d="M2 8h18a2 2 0 0 1 2 2v10"/><path d="M2 17h20"/><path d="M6 8v9"/>',
+  bag: '<path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/>',
+  dollar: '<line x1="12" x2="12" y1="2" y2="22"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>'
+};
+const I = (name, size = 18) => `<svg class="ic" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name] || ''}</svg>`;
+document.querySelectorAll('[data-icon]').forEach(el => el.insertAdjacentHTML('afterbegin', I(el.dataset.icon, Number(el.dataset.size) || 18)));
+const plainLabel = s => String(s || '').replace(/^[^\p{L}\p{N}]+/u, '');   // category labels from the server may start with an emoji
+
+const routeLabel = r => (typeof r === 'string' && r) ? r : (r ? 'Custom route' : 'Not set');
+const routeId = r => (typeof r === 'string') ? r.trim().toUpperCase() : '';
+const DEFAULT_VIEW = [6.9273, 122.0588];
+const NEAR_M = 100;
+const PLAN_COLORS = ['#38bdf8', '#c084fc', '#fb923c', '#f472b6', '#facc15'];
+const hav = PP3D.hav;
+const fmtDist = PP3D.fmtDist;
+
+/* ---------- network helpers: every outside request gets a time limit, so nothing hangs forever ---------- */
+async function fetchJSON(url, ms = 8000, opts) {
+  const ctl = new AbortController();
+  const t = setTimeout(() => ctl.abort(), ms);
+  try { const r = await fetch(url, { ...opts, signal: ctl.signal }); return await r.json(); }
+  finally { clearTimeout(t); }
+}
+const inZambo = (lat, lon) => Number.isFinite(lat) && Number.isFinite(lon) && lat > 6.7 && lat < 7.5 && lon > 121.7 && lon < 122.5;
+// Look a place up with up to three services, so one slow or rate-limited service does not break the search.
+async function geocode(q) {
+  const enc = encodeURIComponent(q + ', Zamboanga City');
+  const tries = [
+    async () => { const j = await fetchJSON('https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=ph&bounded=1&viewbox=121.85,7.25,122.35,6.85&q=' + enc); return j && j[0] ? { lat: parseFloat(j[0].lat), lon: parseFloat(j[0].lon), name: String(j[0].display_name || q).split(',')[0] } : null; },
+    async () => { const j = await fetchJSON('https://photon.komoot.io/api/?limit=1&bbox=121.85,6.85,122.35,7.25&q=' + enc); const f = j && j.features && j.features[0]; return f && f.geometry ? { lat: parseFloat(f.geometry.coordinates[1]), lon: parseFloat(f.geometry.coordinates[0]), name: (f.properties && f.properties.name) || q } : null; },
+    async () => { const j = await fetchJSON('https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=ph&q=' + enc); return j && j[0] ? { lat: parseFloat(j[0].lat), lon: parseFloat(j[0].lon), name: String(j[0].display_name || q).split(',')[0] } : null; }
+  ];
+  for (const t of tries) {
+    try { const g = await t(); if (g && inZambo(g.lat, g.lon)) return g; } catch (e) { console.error('Geocoding error', e); }
+  }
+  return null;
+}
+// Road geometry through the given [lat, lon] points, or null if the routing service is slow or down.
+async function roadThrough(points) {
+  try {
+    const j = await fetchJSON(`https://router.project-osrm.org/route/v1/driving/${points.map(p => `${p[1]},${p[0]}`).join(';')}?overview=full&geometries=geojson`);
+    if (j && j.routes && j.routes[0]) return j.routes[0].geometry.coordinates.map(c => [c[1], c[0]]);
+  } catch (e) { console.error('Routing error', e); }
+  return null;
+}
+
+/* ---------- the 3D map ---------- */
+// sidebarPx: on desktop the sidebar covers the left of the map, so the driving view is centred on the visible part.
+const m3d = new PP3D.Map3D('map', { center: DEFAULT_VIEW, zoom: 14, sidebarPx: 400 });
+const map = m3d.map;
+
+const socket = io();
+const jeeps = {}, status = {};
+let me = null, manualMode = false;
+let pinged = null, pendingPing = null, road = null;
+let boarded = null, boardSpot = null, boardedAt = null, boardFromMe = false, boardMarker = null;
+let plan = null, planLines = [], planHtml = ''; let onlyMine = false; let planMore = false;   // trip card: show every matching route, or just the first two   // "I'm going there": show only jeepneys that serve the searched destination
+let routesLoading = false, routesPct = 100, rbHideTimer = null;
+
+function toast(msg, err) {
+  const d = document.createElement('div');
+  d.className = 'toast' + (err ? ' err' : '');
+  d.textContent = msg;
+  $('toasts').appendChild(d);
+  setTimeout(() => d.remove(), 5000);
+}
+
+/* ---------- connection ---------- */
+function setConn(state, text) { const c = $('conn'); c.className = state; c.title = text; updateNetbar(); }
+socket.on('connect', () => setConn('on', 'Live'));
+socket.on('disconnect', () => { setConn('off', 'Offline, reconnecting'); });
+socket.on('connect_error', () => setConn('off', 'Offline'));
+
+/* ---------- estimated positions (weak or lost connection) ---------- */
+// If a jeepney's updates stop (its driver lost signal, or this phone went offline) the jeepney keeps moving
+// on the map along its last heading and speed, and is marked "estimate" until a real update arrives.
+const est = PPEstimate.create({
+  offline: () => !socket.connected,
+  onState: (plate, on) => {
+    const d = jeeps[plate]; if (!d) return;
+    d._est = on;
+    paintJeep(plate, false);
+    renderList(); updateNetbar();
+  },
+  onMove: (plate, p) => {
+    const d = jeeps[plate]; if (!d) return;
+    d.lat = p.lat; d.lon = p.lon; d._est = true; d._estAge = p.ageSec;
+    if (typeof p.heading === 'number') d.heading = p.heading;
+    if (boarded && plate !== boarded) return;
+    if (visible(plate)) m3d.upsert('jeep', plate, { lat: p.lat, lon: p.lon, heading: p.heading == null ? undefined : p.heading });
+    if (plate === pinged) updateLine();
+    if (plate === boarded) updateRide();
+    if (Math.round(p.ageSec) % 5 === 0) renderList();     // keep the "about X m away" numbers fresh
+  }
+});
+function updateNetbar() {
+  const bar = $('netbar'); if (!bar) return;
+  const offline = !socket.connected, some = est.any();
+  bar.classList.toggle('show', offline || some);
+  bar.textContent = offline
+    ? 'Your connection is unstable. Jeepneys keep moving as estimates (≈) until you are back online.'
+    : 'Some jeepneys lost signal. Their positions (≈) are estimates until they reconnect.';
+}
+const estText = (d) => {
+  const a = Math.round(d._estAge || 0);
+  return a >= 60 ? `last signal ${Math.round(a / 60)} min ago` : `last signal ${a}s ago`;
+};
+socket.io.on('reconnect', () => {
+  // server dropped our seat and pings on disconnect, so reset local ride state
+  if (boarded) { toast('Connection was lost. Your ride was reset.', true); leaveRide(); }
+  clearPing();
+});
+
+/* ---------- route data loading bar ---------- */
+// The server looks up each route stop once (and remembers it). This shows how far along that is.
+function showRouteProgress(p) {
+  if (!p) return;
+  const was = routesLoading;
+  routesLoading = !p.finished;
+  routesPct = Math.max(0, Math.min(100, Number(p.percent) || 0));
+  const bar = $('routebar');
+  clearTimeout(rbHideTimer);
+  if (!p.finished) {
+    bar.hidden = false; bar.classList.add('busy'); bar.setAttribute('aria-busy', 'true');
+    $('rb-label').textContent = `Loading route data · ${p.done}/${p.total} stops`;
+    $('rb-pct').textContent = routesPct + '%';
+    $('rb-fill').style.width = routesPct + '%';
+  } else if (!bar.hidden) {          // only celebrate if the person actually saw it loading
+    bar.classList.remove('busy'); bar.setAttribute('aria-busy', 'false');
+    $('rb-label').textContent = 'Route data ready';
+    $('rb-pct').textContent = '100%';
+    $('rb-fill').style.width = '100%';
+    rbHideTimer = setTimeout(() => { bar.hidden = true; }, 1500);
+  }
+  if (was !== routesLoading && !boarded) renderList();
+}
+socket.on('routes_progress', showRouteProgress);
+
+/* ---------- jeepney data ---------- */
+const goesThere = plate => !!plan && plan.routes.some(r => r.id === routeId(jeeps[plate]?.route)); const visible = plate => !(onlyMine && plan) || goesThere(plate) || plate === pinged || plate === boarded;
+
+// Drivers can pick any listed route or type their own. The trip planner only understands listed routes.
+let catalog = null;   // Set of listed route ids, once loaded
+fetch('/api/routes').then(r => r.json()).then(j => { catalog = new Set((j.routes || []).map(x => x.id)); if (j.progress) showRouteProgress(j.progress); renderList(); }).catch(() => {});
+function routeKind(plate) {
+  const id = routeId(jeeps[plate]?.route);
+  if (!id || id === 'UNASSIGNED') return 'unset';
+  if (!catalog) return 'unknown';
+  return catalog.has(id) ? 'listed' : 'custom';
+}
+
+// Draw (or refresh) the 3D jeepney: colour, FULL bar, label, geofence ring. withPos also moves it.
+function paintJeep(plate, withPos) {
+  const d = jeeps[plate];
+  if (!d) return;
+  if (boarded && plate !== boarded) return;                       // while riding, only your jeepney is on the map
+  if (!visible(plate)) { m3d.remove('jeep', plate); return; }     // hidden by "I'm going there"
+  if (!m3d.has('jeep', plate)) withPos = true;                    // it was hidden: put it back where it is now
+  const c = jeepColor(d), full = !!status[plate]?.isFull;
+  const o = { color: c, full, est: !!d._est, dim: !!plan && !onlyMine && !goesThere(plate), label: plate + (full ? ' · FULL' : '') + (d._est ? ' · ≈ ESTIMATE' : ''), ring: { color: c, radius: NEAR_M } };
+  if (withPos) { o.lat = d.lat; o.lon = d.lon; if (typeof d.heading === 'number') o.heading = d.heading; }
+  m3d.upsert('jeep', plate, o);
+}
+
+function upsertJeep(d) {
+  if (!d || !d.plate || !Number.isFinite(d.lat) || !Number.isFinite(d.lon)) return;
+  est.fix(d);                  // a real update: any estimate for this jeepney ends here
+  d._est = false;
+  jeeps[d.plate] = d;
+  updateNetbar();
+  if (boarded && d.plate !== boarded) { renderList(); return; }
+  paintJeep(d.plate, true);   if (!visible(d.plate)) m3d.remove('jeep', d.plate);   // never leave a hidden jeepney's model on the map
+  if (d.plate === pinged) updateLine();
+  if (d.plate === boarded) updateRide();   // the driving-view camera follows the jeepney by itself
+  renderList();
+  checkNearby();
+}
+
+function removeJeep(plate) {
+  est.drop(plate); updateNetbar();
+  m3d.remove('jeep', plate);
+  delete jeeps[plate]; delete status[plate];
+  if (plate === pinged || plate === pendingPing) { clearPing(); toast(`Jeepney ${plate} went offline.`, true); }
+  if (plate === boarded) { toast(`Jeepney ${plate} went offline. Your ride ended.`, true); leaveRide(); }
+  renderList(); checkNearby();
+}
+
+function syncAll(data) {
+  for (const p of Object.keys(jeeps)) if (!(p in data) && !p.startsWith('TEST-')) removeJeep(p);
+  for (const p in data) upsertJeep(data[p]);
+  renderList();
+}
+
+socket.on('initial_jeepneys', syncAll);
+socket.on('initial_test_jeepneys', data => { for (const p in data) upsertJeep(data[p]); });
+socket.on('jeepney_update', upsertJeep);
+socket.on('test_jeepney_update', upsertJeep);
+socket.on('jeepney_removed', removeJeep);
+socket.on('test_jeepney_deleted', removeJeep);
+socket.on('clear_all_test_objects', () => { for (const p of Object.keys(jeeps)) if (p.startsWith('TEST-')) removeJeep(p); });
+
+socket.on('initial_status', data => {
+  for (const p in data) status[p] = data[p];
+  refreshAll();
+});
+socket.on('status_update', ({ plate, status: s }) => {
+  if (!s) return;
+  status[plate] = s;
+  paintJeep(plate);
+  renderList();
+  if (plate === boarded) updateRide();
+});
+function refreshAll() {
+  for (const p in jeeps) { if (boarded && p !== boarded) continue; paintJeep(p, !m3d.has('jeep', p)); }   // a hidden jeepney comes back where it is now
+  for (const p in jeeps) if (!visible(p)) m3d.remove('jeep', p);                                          // hidden ones leave the map completely
+  renderList(); checkNearby();
+}
+
+/* ---------- sidebar list ---------- */
+function cardFor(plate) {
+  const s = status[plate] || { count: 0, max: 20, isFull: false };
+  const isPinged = plate === pinged, isPending = plate === pendingPing;
+  const way = goesThere(plate);
+  let d = me ? Math.round(dist(plate)) : null;
+  let how = 'away';
+  if (isPinged && road && road.len) { d = Math.round(road.len); how = 'by road'; } // same number as the map label
+  let actions;
+  if (isPinged) {
+    actions = `<div class="pair"><button class="btn red" data-act="cancel">Cancel ping</button><button class="btn solid" data-act="board" data-plate="${esc(plate)}">${I('check', 15)} I boarded</button></div>`;
+  } else {
+    actions = `<button class="btn green" data-act="ping" data-plate="${esc(plate)}" ${(s.isFull || isPending || pinged) ? 'disabled' : ''}>${isPending ? 'Pinging…' : s.isFull ? 'Jeepney is full' : I('megaphone', 15) + ' Ping driver'}</button>
+               ${!pinged ? `<button class="btn" data-act="board" data-plate="${esc(plate)}" ${s.isFull ? 'disabled' : ''}>I'm on this jeepney</button>` : ''}`;
+  }
+  const c = jeepColor(jeeps[plate]);
+  return `<div class="card ${isPinged ? 'pinged' : ''} ${way ? 'way' : ''}" style="border-left:4px solid ${esc(c)}">
+    <div class="card-top"><strong><span class="jdot" style="background:${esc(c)}"></span>${esc(plate)}</strong><span class="badge ${s.isFull ? 'full' : 'open'}">${s.isFull ? 'Full' : `${s.count}/${s.max} seats taken`}</span></div>
+    <div class="meta">Route: ${esc(routeLabel(jeeps[plate].route))}${d !== null ? ` · ${jeeps[plate]._est ? '≈ ' : ''}${d >= 1000 ? (d / 1000).toFixed(1) + ' km' : d + ' m'} ${how}` : ''}</div>
+    ${jeeps[plate]._est ? `<div style="margin-top:6px"><span class="badge est" title="No update received. The position is estimated from its last speed and direction.">≈ Estimated position · ${esc(estText(jeeps[plate]))}</span></div>` : ''}
+    ${way ? `<div style="margin-top:6px"><span class="badge way">${I('navigation', 12)} Goes your way</span></div>` : ''}
+    ${!way && routeKind(plate) === 'custom' ? '<div style="margin-top:6px"><span class="badge custom" title="The driver typed their own route, so we cannot tell if it goes your way">Driver\'s own route · not in route list</span></div>' : ''}
+    ${!way && routeKind(plate) === 'unset' ? '<div style="margin-top:6px"><span class="badge custom">Route not set by driver</span></div>' : ''}
+    ${isPinged ? '<div class="meta" style="color:var(--green)">Ping sent. Wait by the road and wave.</div>' : ''}
+    ${actions}</div>`;
+}
+function renderList() {
+  if (boarded) return;
+  renderPlan();
+  const all = Object.keys(jeeps);
+  const plates = all.filter(visible).sort((a, b) => (goesThere(b) - goesThere(a)) || (dist(a) - dist(b)));
+  const hidden = all.length - plates.length;
+  if (!plates.length) {
+    $('list').innerHTML = (onlyMine && plan)
+      ? `<div class="empty">No jeepney going to ${esc(plan.name)} is online right now${hidden ? ` (${hidden} other${hidden === 1 ? ' is' : 's are'} hidden)` : ''}. This list updates by itself when one appears. Tap "Show all jeepneys" to see the others.</div>`
+      : '<div class="empty">No jeepneys are online right now. This list updates by itself when one appears.</div>';
+    return;
+  }
+  const anyWay = plan && plates.some(goesThere);
+  let html = '', shownOthers = false;
+  if (onlyMine && plan) html += `<div class="list-head">Jeepneys going to ${esc(plan.name)}${hidden ? ` · ${hidden} other${hidden === 1 ? '' : 's'} hidden` : ''}</div>`;
+  else if (anyWay) html += '<div class="list-head">Jeepneys on your route</div>';
+  else if (plan) html += '<div class="list-head">No jeepney on your route is online right now. All jeepneys:</div>';
+  for (const plate of plates) {
+    if (anyWay && !(onlyMine && plan) && !goesThere(plate) && !shownOthers) { html += '<div class="list-head">Other jeepneys</div>'; shownOthers = true; }
+    html += cardFor(plate);
+  }
+  $('list').innerHTML = html;
+}
+function dist(plate) {
+  const j = jeeps[plate];
+  return me && j ? hav(me, [j.lat, j.lon]) : 0;
+}
+$('list').addEventListener('click', e => {
+  const b = e.target.closest('button[data-act]');
+  if (!b || b.disabled) return;
+  const { act, plate } = b.dataset;
+  if (act === 'ping') pingDriver(plate);
+  else if (act === 'cancel') cancelPing();
+  else if (act === 'board') boardJeep(plate);
+});
+
+function checkNearby() {
+  let near = false;
+  if (me && !boarded) for (const p in jeeps) if (visible(p) && hav(me, [jeeps[p].lat, jeeps[p].lon]) <= NEAR_M) near = true;
+  $('nearby').style.display = near ? 'block' : 'none';
+}
+
+/* ---------- my location (a 3D person with an arm raised) ---------- */
+function showMe() { if (me) m3d.upsert('person', 'me', { lat: me[0], lon: me[1], color: '#a3e635', label: 'You' }); }
+function setMe(lat, lon, fly) {
+  me = [lat, lon];
+  showMe();
+  if (fly) m3d.flyTo(lat, lon, 16);
+  renderList(); checkNearby();
+}
+function makeBoardMarker(spot, t) {   // "boarded here" pin that fades out after the ride
+  const hm = t.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  const el = document.createElement('div');
+  el.innerHTML = `<div class="board-pin"><div class="tag">Boarded here · ${hm}</div><div class="pin">${I('pin', 30)}</div></div>`;
+  return new maplibregl.Marker({ element: el, anchor: 'bottom' }).setLngLat([spot[1], spot[0]]).addTo(map);
+}
+function decayBoardMarker() {
+  const m = boardMarker; boardMarker = null;
+  if (!m) return;
+  const pin = m.getElement().querySelector('.board-pin');
+  if (pin) pin.classList.add('decay');
+  setTimeout(() => m.remove(), 6500);
+}
+$('auto-btn').onclick = () => {
+  if (!navigator.geolocation) return toast('This browser has no location support. Pick a spot on the map instead.', true);
+  navigator.geolocation.getCurrentPosition(
+    p => setMe(p.coords.latitude, p.coords.longitude, true),
+    () => toast('Could not get your location. Allow location access or pick a spot on the map.', true),
+    { enableHighAccuracy: true, timeout: 10000 });
+};
+$('manual-btn').onclick = () => { manualMode = !manualMode; $('manual-btn').classList.toggle('active', manualMode); if (manualMode) toast('Tap the map where you are waiting.'); };
+map.on('click', e => {
+  if (!manualMode) return;
+  setMe(e.lngLat.lat, e.lngLat.lng);
+  manualMode = false; $('manual-btn').classList.remove('active');
+});
+$('search-row').onsubmit = async e => {
+  e.preventDefault();
+  const q = $('location-search').value.trim();
+  if (!q || boarded) return;
+  try {
+    const g = await geocode(q);
+    if (!g) return toast('No match for that place. Try a landmark or barangay name.', true);
+    setMe(g.lat, g.lon, true);
+  } catch { toast('Search failed. Check your connection and try again.', true); }
+};
+
+/* ---------- ping ---------- */
+function pingDriver(plate) {
+  if (!me) return toast('Set your location first: use GPS or pick a spot on the map.', true);
+  pendingPing = plate;
+  socket.emit('passenger_ping', { plate, passLat: me[0], passLon: me[1] });
+  renderList();
+}
+socket.on('ping_sent', r => {
+  const plate = pendingPing; pendingPing = null;
+  if (r.error) { toast(r.error, true); renderList(); return; }
+  pinged = r.plate || plate;
+  toast(r.driverOnline ? `Driver of ${pinged} was alerted (${Math.round(r.distance)} m away).` : `Ping saved, but the driver of ${pinged} is not connected yet.`, !r.driverOnline);
+  updateLine(); renderList();
+});
+function cancelPing() {
+  if (pinged) socket.emit('passenger_cancel_ping', { plate: pinged });
+  clearPing();
+}
+function clearPing() {
+  pinged = null; pendingPing = null; if (onlyMine) setTimeout(refreshAll, 0);
+  if (road) { road.clear(); road = null; }
+  renderList();
+}
+function updateLine() {
+  const j = jeeps[pinged];
+  if (!me || !j) return;
+  const c = jeepColor(j);   // the line has the jeepney's colour
+  if (!road) road = new PP3D.RoadLine(m3d, c);
+  else if (road.color !== c) road.setColor(c);
+  road.update([j.lat, j.lon], me);
+}
+socket.on('ping_acknowledged', ({ plate }) => toast(`Driver of ${plate} saw your request.`));
+socket.on('ping_expired', ({ plate, reason }) => {
+  if (plate !== pinged) return;
+  toast(reason === 'offline' ? `Jeepney ${plate} went offline.` : `Your ping to ${plate} expired. Ping again if you are still waiting.`, true);
+  clearPing();
+});
+
+/* ---------- destination planner (the destination is a 3D flag) ---------- */
+function removePlanLayers() {
+  for (const l of planLines) l.remove();
+  planLines = [];
+  m3d.remove('flag', 'dest');
+}
+function clearPlan() {
+    removePlanLayers();
+  plan = null;
+  onlyMine = false;
+  refreshAll();
+}
+function renderPlan() {
+  let html = '';
+  if (plan) {
+    const online = id => Object.keys(jeeps).filter(p => routeId(jeeps[p].route) === id).length;
+    html = `<div class="plan"><div class="card-top"><strong class="plan-title">${I('flag', 16)} ${esc(plan.name)}</strong><button class="btn red" data-plan="clear" style="padding:4px 10px">Clear</button></div>`;
+    if (plan.routes.length) {
+      html += (planMore ? plan.routes : plan.routes.slice(0, 2)).map((r, i) => {
+        const n = online(r.id);
+        return `<div class="rt"><div class="meta"><span class="dot" style="background:${PLAN_COLORS[i % PLAN_COLORS.length]}"></span><b style="color:#fff">${esc(r.id)}</b> · ${fmtDist(r.rideM)} ride toward ${esc(r.towards)}</div>
+          <div class="meta">Walk ${fmtDist(r.walkToBoardM)} to the route, and ${fmtDist(r.walkFromAlightM)} from where you get off.</div>
+          ${r.fare ? `<div class="meta">Est. fare about ₱${r.fare.traditional} (traditional) or ₱${r.fare.modern} (modern). Students, seniors and PWD pay 20% less.</div>` : ''}
+          <div class="meta" style="color:${n ? 'var(--blue)' : '#888'}">${n ? `${n} jeepney${n > 1 ? 's' : ''} online on this route` : 'No jeepney online on this route right now'}</div></div>`;
+      }).join('');
+    } else {
+      html += '<div class="meta">No single route in our list connects your spot to this place.</div>';
+      if (plan.servesDestination && plan.servesDestination.length) html += `<div class="meta">Routes that pass near it: ${plan.servesDestination.map(r => esc(r.id)).join(', ')}. You may need to transfer.</div>`;
+      if (plan.servesOrigin && plan.servesOrigin.length) html += `<div class="meta">Routes near you: ${plan.servesOrigin.map(r => esc(r.id)).join(', ')}.</div>`;
+    }
+    if (plan.routes.length) {       if (plan.routes.length > 2) html += `<button class="btn" data-plan="more" style="width:100%;margin-top:8px">${planMore ? 'Show fewer routes' : 'Show ' + (plan.routes.length - 2) + ' more route' + (plan.routes.length - 2 === 1 ? '' : 's')}</button>`;       html += `<button class="btn ${onlyMine ? '' : 'solid'}" data-plan="only" style="width:100%;margin-top:10px">${onlyMine ? 'Show all jeepneys' : I('check', 15) + " I'm going there"}</button>`         + `<div class="meta" style="font-size:11px">${onlyMine ? 'Showing only jeepneys on this route. Jeepneys whose driver typed their own route are hidden.' : 'Shows only the jeepneys that serve this route.'}</div>`;     }     const unknown = onlyMine ? 0 : Object.keys(jeeps).filter(p => ['custom', 'unset'].includes(routeKind(p))).length;
+    if (unknown) html += `<div class="meta" style="color:var(--amber)">${unknown} online jeepney${unknown > 1 ? 's use' : ' uses'} their own or no route, so we can't tell if ${unknown > 1 ? 'they go' : 'it goes'} your way. Check the route shown on the card.</div>`;
+    if (routesLoading) html += `<div class="meta" style="color:var(--amber)">Route data is still loading (${routesPct}%), so this list may be incomplete. Search again in a moment.</div>`;
+    html += '<div class="note">Routes are a guide from the city route list. Confirm with the driver before you ride.</div></div>';
+  }
+  if (html !== planHtml) { planHtml = html; $('plan').innerHTML = html; }
+}
+$('plan').addEventListener('click', e => {   if (e.target.closest('[data-plan="clear"]')) clearPlan();   else if (e.target.closest('[data-plan="more"]')) { planMore = !planMore; renderPlan(); }   else if (e.target.closest('[data-plan="only"]')) {     onlyMine = !onlyMine;     refreshAll();     const n = Object.keys(jeeps).filter(visible).length;     toast(onlyMine ? `Showing only the ${n} jeepney${n === 1 ? '' : 's'} that go${n === 1 ? 'es' : ''} there.` : 'Showing all jeepneys.');   } });
+
+// The line is drawn at once as a dashed straight line, so something always shows. The road-following
+// version replaces it when the routing service answers (all routes are asked at the same time).
+async function drawPlan() {
+  const mine = plan;
+  m3d.upsert('flag', 'dest', { lat: mine.dest[0], lon: mine.dest[1], color: '#38bdf8', label: mine.name });
+  m3d.fit(me ? [me, mine.dest] : [mine.dest]);
+  const jobs = mine.routes.slice(0, 3).map((rt, i) => ({ pts: rt.path, color: PLAN_COLORS[i % PLAN_COLORS.length] }));
+  if (!jobs.length && me) jobs.push({ pts: [me, mine.dest], color: '#38bdf8' });   // no listed route matches: still show the way
+  const lines = jobs.map(j => {
+    const pl = new PP3D.PolyLine(m3d, j.color, 5);
+    pl.set(j.pts, { dashed: true });
+    planLines.push(pl);
+    return pl;
+  });
+  await Promise.all(jobs.map(async (j, i) => {
+    const pts = await roadThrough(j.pts);
+    if (pts && plan === mine) lines[i].set(pts, { dashed: false });
+  }));
+}
+
+$('dest-row').onsubmit = e => { e.preventDefault(); runPlan($('dest-input').value.trim()); };
+async function runPlan(q) {
+  if (!q || boarded) return;
+  if (!me) return toast('Set your location first (use GPS, pick on the map, or search where you are).', true);
+  const btn = $('dest-btn'); btn.disabled = true;
+  try {
+    const g = await geocode(q);
+    if (!g) return toast('Could not find that place. Try a landmark, school, mall or barangay name.', true);
+    const to = [g.lat, g.lon];
+    const r = await fetch('/api/plan', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ fromLat: me[0], fromLon: me[1], toLat: to[0], toLon: to[1] }) });
+    const j = await r.json();
+    if (!r.ok) { if (j.progress) showRouteProgress(j.progress); return toast(j.error || 'Could not find a route right now.', true); }
+    removePlanLayers();
+     onlyMine = false;     planMore = false;     plan = { name: g.name || q, dest: to, routes: j.routes || [], servesDestination: j.servesDestination || [], servesOrigin: j.servesOrigin || [] };
+    drawPlan();
+    refreshAll();
+  } catch { toast('Trip search failed. Check your connection and try again.', true); }
+  finally { btn.disabled = false; }
+}
+
+/* ---------- tourist guide ---------- */
+let places = null, exploreCats = [], exploreOpen = false, exploreCat = 'all';
+const TYPE_ICON = { tourist: 'pin', food: 'utensils', stay: 'bed', mall: 'bag' };
+async function loadPlaces() {
+  if (places) return;
+  try {
+    const r = await fetch('/api/places');
+    const j = await r.json();
+    places = j.places || []; exploreCats = j.categories || [];
+  } catch { toast('Could not load the tourist guide. Check your connection and try again.', true); }
+}
+function toggleExplore(open) {
+  exploreOpen = open === undefined ? !exploreOpen : open;
+  $('explore').style.display = exploreOpen ? 'block' : 'none';
+  $('list').style.display = exploreOpen ? 'none' : 'block';
+  $('plan').style.display = exploreOpen ? 'none' : 'block';
+  $('explore-btn').innerHTML = exploreOpen ? `${I('back', 16)} Back to jeepneys` : `${I('compass', 16)} Explore Zamboanga (tourist guide)`;
+  if (exploreOpen) loadPlaces().then(renderExplore);
+}
+function renderExplore() {
+  if (!places) { $('explore').innerHTML = '<div class="empty">Loading…</div>'; return; }
+  const cat = exploreCats.find(c => c.id === exploreCat) || exploreCats[0] || { tags: [] };
+  const shown = places.filter(p => !cat.tags.length || p.tags.some(t => cat.tags.includes(t)));
+  $('explore').innerHTML = `
+    <div class="tips"><b>Riding a jeepney?</b> Say "Para po" to stop. Pass your fare forward to the driver and keep small bills and coins. Students, seniors and PWD pay 20% less. Emergency: 911.</div>
+    <div class="chips">${exploreCats.map(c => `<button class="chip ${c.id === exploreCat ? 'on' : ''}" data-ex="cat" data-id="${esc(c.id)}">${esc(plainLabel(c.label))}</button>`).join('')}</div>
+    <button class="btn solid" data-ex="day" style="width:100%;margin-bottom:14px">${I('calendar', 15)} Plan my day with the assistant</button>
+    ${shown.length ? shown.map(p => `<div class="card place">
+      <div class="card-top"><strong class="pl-name">${I(TYPE_ICON[p.type] || 'pin', 16)}<span>${esc(p.name)}</span></strong></div>
+      <div class="meta">${esc(p.blurb)}</div>
+      ${(p.tips || []).map(t => `<div class="tip">${I('bulb', 13)}<span>${esc(t)}</span></div>`).join('')}
+      <div class="pair">
+        <button class="btn green" data-ex="go" data-id="${esc(p.id)}">${I('navigation', 14)} ${esc(p.goLabel || 'How do I get there?')}</button>
+        <button class="btn" data-ex="ask" data-id="${esc(p.id)}">${I('message', 14)} Ask</button>
+      </div></div>`).join('') : '<div class="empty">Nothing in this category yet.</div>'}
+    <div class="meta" style="font-size:11px">Details can change. Confirm boats, events and rates with the City Tourism Office or the operator.</div>`;
+}
+$('explore-btn').onclick = () => toggleExplore();
+$('explore').addEventListener('click', e => {
+  const b = e.target.closest('[data-ex]'); if (!b) return;
+  const act = b.dataset.ex, p = places && places.find(x => x.id === b.dataset.id);
+  if (act === 'cat') { exploreCat = b.dataset.id; renderExplore(); }
+  else if (act === 'day') askAI('Plan a one-day tourist itinerary in Zamboanga City using jeepneys.');
+  else if (act === 'ask' && p) askAI(`Tell me about ${p.name} and how to get there by jeepney.`);
+  else if (act === 'go' && p) {
+    if (!me) return toast('Set your location first (use GPS, pick on the map, or search where you are). Then tap this again.', true);
+    toggleExplore(false);
+    $('dest-input').value = p.q || p.name;
+    runPlan(p.q || p.name);
+  }
+});
+
+/* ---------- riding: the map switches to a Google-Maps-style driving view ---------- */
+function boardJeep(plate) {
+  if (!jeeps[plate]) return;
+  if (pinged) socket.emit('passenger_cancel_ping', { plate: pinged });
+  socket.emit('passenger_board', { plate });
+  enterRide(plate);
+}
+socket.on('board_rejected', ({ plate }) => {
+  if (plate === boarded) { leaveRide(true); toast(`Jeepney ${plate} is full.`, true); }
+});
+function enterRide(plate) {
+  boarded = plate; boardedAt = new Date(); clearPing();
+  toggleExplore(false);
+  removePlanLayers(); plan = null; onlyMine = false; planHtml = ''; $('plan').innerHTML = '';
+  const jp = jeeps[plate];
+  boardFromMe = !!me;
+  boardSpot = me ? [...me] : (jp ? [jp.lat, jp.lon] : null);   // where you got on
+  m3d.remove('person', 'me');                                   // you are inside the jeepney now
+  if (boardSpot) boardMarker = makeBoardMarker(boardSpot, boardedAt);
+  $('find').style.display = 'none'; $('list').style.display = 'none'; $('nearby').style.display = 'none';
+  $('ride').style.display = 'flex';
+  for (const p of Object.keys(jeeps)) if (p !== plate) m3d.remove('jeep', p);   // only your jeepney stays on the map
+  paintJeep(plate, true);
+  m3d.follow('jeep', plate, { zoom: 18.2, pitch: 62 });          // camera behind the jeepney, turning with it
+  updateRide();
+}
+function updateRide() {
+  const s = status[boarded] || { count: 0, max: 20 };
+  const j = jeeps[boarded];
+  $('ride-plate').style.color = jeepColor(j);
+  $('ride-plate').textContent = boarded;
+  $('ride-info').textContent = `Route: ${routeLabel(j?.route)} · ${s.count}/${s.max} seats taken`
+    + (boardedAt ? ` · Boarded ${boardedAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : '')
+    + (boardSpot && j ? ` · ${fmtDist(hav(boardSpot, [j.lat, j.lon]))} from where you got on` : '');
+}
+function leaveRide(neverRode) {
+  const j = jeeps[boarded];
+  boarded = null; boardSpot = null; boardedAt = null;
+  if (neverRode) {                                            // ride rejected: you are still waiting where you were
+    if (boardMarker) { boardMarker.remove(); boardMarker = null; }
+    if (boardFromMe && me) showMe();
+  } else {                                                    // ride over: the pin fades, your old location is stale
+    decayBoardMarker();
+    me = null;
+  }
+  $('ride').style.display = 'none'; $('find').style.display = 'block'; $('list').style.display = 'block';
+  const here = me || (j ? [j.lat, j.lon] : null);
+  m3d.unfollow({ center: here, zoom: here ? 16 : 14 });
+  for (const p in jeeps) upsertJeep(jeeps[p]);
+  renderList(); checkNearby();
+}
+$('disembark').onclick = () => {
+  if (boarded) socket.emit('passenger_disembark', { plate: boarded });
+  leaveRide();
+  toast('Thanks for riding. Set your location to find your next jeepney.');
+};
+
+/* ---------- assistant ---------- */
+/* The chat is remembered: the browser keeps a random chat id and the last messages, and the server keeps the
+   conversation context for that id (see /api/ask-ai). "New chat" forgets both. */
+const CHAT_KEY = 'pp_chat_v1', CHAT_MAX = 30, CHAT_TTL = 7 * 24 * 3600 * 1000;
+let history = [];                   // what the server needs to rebuild context if it restarted: { role, content, sig }
+let shown = [];                     // what the chat window shows: { who, text }
+let chatId = '';
+const GREETING = $('chat-msgs').innerHTML;
+const chatLoad = () => { try { return JSON.parse(localStorage.getItem(CHAT_KEY) || 'null'); } catch { return null; } };
+const chatSave = () => { try { localStorage.setItem(CHAT_KEY, JSON.stringify({ id: chatId, at: Date.now(), history: history.slice(-8), shown: shown.slice(-CHAT_MAX) })); } catch {} };
+function newChatId() { const a = new Uint8Array(16); (crypto || window.msCrypto).getRandomValues(a); return btoa(String.fromCharCode(...a)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+{
+  const saved = chatLoad();
+  if (saved && saved.id && Date.now() - saved.at < CHAT_TTL) { chatId = saved.id; history = saved.history || []; shown = saved.shown || []; }
+  else chatId = newChatId();
+}
+let memSynced = false;              // true once the server has this chat's context (so we stop re-sending history)
+const chat = $('chat');
+$('chat-toggle').onclick = () => { chat.style.display = chat.style.display === 'flex' ? 'none' : 'flex'; if (chat.style.display === 'flex') $('chat-input').focus(); };
+$('chat-close').onclick = () => chat.style.display = 'none';
+function addMsg(text, who, keep) {
+  const d = document.createElement('div');
+  d.className = 'msg ' + who; d.textContent = text;
+  $('chat-msgs').appendChild(d); $('chat-msgs').scrollTop = 1e9;
+  return d;
+}
+for (const m of shown) addMsg(m.text, m.who);     // bring back the saved conversation
+$('chat-new').onclick = () => {
+  if (asking) return;
+  fetch('/api/ask-ai/reset', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ sid: chatId }) }).catch(() => {});
+  try { localStorage.removeItem(CHAT_KEY); } catch {}
+  history = []; shown = []; chatId = newChatId(); memSynced = false;
+  $('chat-msgs').innerHTML = GREETING;
+};
+let asking = false;
+$('chat-form').onsubmit = e => { e.preventDefault(); const t = $('chat-input').value.trim(); if (!t || asking) return; $('chat-input').value = ''; askAI(t); };
+$('chips').addEventListener('click', e => { const b = e.target.closest('button[data-q]'); if (b) askAI(b.dataset.q); });
+async function askAI(text) {
+  if (!text || asking) return;
+  asking = true;
+  chat.style.display = 'flex';   // open the assistant if a button elsewhere asked the question
+  addMsg(text, 'user');
+  const typing = addMsg('Typing…', 'bot');
+  try {
+    const post = (withHistory) => fetch('/api/ask-ai', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message: text, sid: chatId, n: history.length / 2, history: withHistory ? history.slice(-6) : undefined, loc: me }) }).then(r => r.json());
+    // the server already remembers this chat, so only send our copy of the history the first time (or if the server forgot)
+    let data = await post(!memSynced && history.length > 0);
+    if (data.needHistory) data = await post(true);
+    const reply = data.reply || data.error || 'Something went wrong.';
+    typing.textContent = reply;
+    if (data.reply) memSynced = true;
+    if (data.reply && !data.blocked) history.push({ role: 'user', content: text }, { role: 'assistant', content: reply, sig: data.sig });
+    shown.push({ who: 'user', text }, { who: 'bot', text: reply });
+    if (history.length > 8) history = history.slice(-8);
+    chatSave();
+  } catch { typing.textContent = 'Network error. Please try again.'; }
+  asking = false;
+}
+
+renderList();
+</script>
+ <script src="/reports.js"></script>
+<script>PPReports.init({ socket, map, getPos: () => me, decoratePlan: true });</script>
+</body>
+</html>

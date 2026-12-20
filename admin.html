@@ -110,6 +110,7 @@ select,input[type=password],input[type=number]{width:100%;padding:10px;border-ra
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script src="https://unpkg.com/three@0.152.2/build/three.min.js"></script>
 <script src="/pp3d.js"></script>
+<script src="/estimate.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -220,17 +221,25 @@ function renderLive() {
     return `<div class="item"><div class="head"><b><span class="jdot" style="background:${esc(jeepColor(liveJeeps[p]))}"></span>🚌 ${esc(p)}</b><span class="badge ${s.isFull ? 'full' : ''}">${s.isFull ? 'FULL ' : ''}${s.count}/${s.max}</span></div><div style="color:var(--dim);margin-top:4px">${esc(routeLabel(liveJeeps[p].route))}</div></div>`;
   }).join('') : '<div class="none">No real drivers online. Use test jeepneys to demo.</div>';
 }
+// real jeepneys whose updates stop keep moving as estimates (see estimate.js)
+const est = PPEstimate.create({
+  offline: () => !socket.connected,
+  onState: (plate, on) => { const d = liveJeeps[plate]; if (!d) return; m3d.upsert('jeep', plate, { est: on, label: plate + (on ? ' · ≈ ESTIMATE' : '') }); if (on) log(`${plate}: no signal, showing an estimated position.`); },
+  onMove: (plate, p) => { if (liveJeeps[plate]) m3d.upsert('jeep', plate, { lat: p.lat, lon: p.lon, heading: p.heading == null ? undefined : p.heading }); }
+});
 function upsertLive(d) {
   if (!d || !d.plate) return;
   const isNew = !liveJeeps[d.plate];
+  est.fix(d);
   liveJeeps[d.plate] = d;
-  const o = { lat: d.lat, lon: d.lon, color: jeepColor(d), label: d.plate, full: !!status[d.plate]?.isFull };
+  const o = { lat: d.lat, lon: d.lon, color: jeepColor(d), label: d.plate, est: false, full: !!status[d.plate]?.isFull };
   if (typeof d.heading === 'number') o.heading = d.heading;
   m3d.upsert('jeep', d.plate, o);
   renderLive(); syncLines();
   if (isNew) renderPass();
 }
 function removeLive(plate) {
+  est.drop(plate);
   m3d.remove('jeep', plate);
   delete liveJeeps[plate]; delete status[plate];
   renderLive(); renderPass(); log(`${plate} went offline.`);
