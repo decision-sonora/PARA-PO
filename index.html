@@ -121,6 +121,10 @@ h2{margin:0 0 16px;font-size:22px;font-weight:600;letter-spacing:-.5px;display:f
 .msg.bot{background:#2a2a2a;align-self:flex-start;color:#ddd;border-bottom-left-radius:4px}
 .msg.user{background:rgba(163,230,53,.15);color:var(--green);border:1px solid rgba(163,230,53,.2);align-self:flex-end;border-bottom-right-radius:4px}
 #chat-form{display:flex;gap:10px;padding:12px;border-top:1px solid var(--line);background:#1a1a1a}
+#chat-mic,#chat-say{padding:0 11px;flex:none}
+#chat-mic.on{background:var(--red,#ef4444);color:#fff;animation:pulse 1.2s infinite}
+#chat-say.on{background:var(--green,#a3e635);color:#111}
+#voice-lang{flex:none;background:var(--card,#2a2a2a);color:inherit;border:1px solid var(--line,#444);border-radius:8px;padding:0 6px;font-size:12px;font-weight:700}
 #chat-input{flex:1;min-width:0;padding:11px;border:1px solid var(--line);border-radius:8px;outline:none;background:#121212;color:#fff}
 ::-webkit-scrollbar{width:6px}::-webkit-scrollbar-thumb{background:#444;border-radius:10px}
 @media(max-width:768px){
@@ -190,7 +194,10 @@ h2{margin:0 0 16px;font-size:22px;font-weight:600;letter-spacing:-.5px;display:f
     <button class="chip" data-q="How much is the jeepney fare and who gets a discount?" data-icon="dollar" data-size="13">Fares</button>
   </div>
   <form id="chat-form">
-    <input id="chat-input" placeholder="Type a question" maxlength="500" autocomplete="off">
+    <input id="chat-input" placeholder="Type or tap the mic" maxlength="500" autocomplete="off">
+    <select id="voice-lang" aria-label="Voice language" title="Voice language"><option value="en-PH">EN</option><option value="fil-PH">TL</option></select>
+    <button class="btn" id="chat-mic" type="button" aria-label="Speak your question" title="Speak your question" data-icon="mic" data-size="16"></button>
+    <button class="btn" id="chat-say" type="button" aria-label="Read answers aloud" title="Read answers aloud" data-icon="volume" data-size="16"></button>
     <button class="btn solid" style="padding:0 16px">Send</button>
   </form>
 </div>
@@ -217,6 +224,9 @@ const ICONS = {
   user: '<path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
   check: '<path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="m9 11 3 3L22 4"/>',
   message: '<path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/>',
+  clock: '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
+  mic: '<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4M8 22h8"/>',
+  volume: '<path d="M11 5 6 9H2v6h4l5 4Z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/>',
   chat: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><circle cx="8" cy="10" r="1" fill="currentColor" stroke="none"/><circle cx="12" cy="10" r="1" fill="currentColor" stroke="none"/><circle cx="16" cy="10" r="1" fill="currentColor" stroke="none"/>',
   megaphone: '<path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/>',
   logout: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/>',
@@ -447,6 +457,13 @@ function refreshAll() {
 }
 
 /* ---------- sidebar list ---------- */
+/* arrival estimate: distance / the jeepney's recent speed (a slow or stopped jeepney is treated as ~18 km/h city traffic; a straight-line distance is padded 25% for the road) */
+function etaText(d, how, speed) {
+  const v = speed >= 3 ? Math.min(speed, 12) : 5;
+  const road = how === 'by road' ? d : d * 1.25;
+  const min = Math.max(1, Math.round(road / v / 60));
+  return min >= 60 ? 'Arrives in over an hour (estimate)' : (d < 60 ? 'Arriving now' : 'Arrives in about ' + min + ' min (estimate)');
+}
 function cardFor(plate) {
   const s = status[plate] || { count: 0, max: 20, isFull: false };
   const isPinged = plate === pinged, isPending = plate === pendingPing;
@@ -465,6 +482,7 @@ function cardFor(plate) {
   return `<div class="card ${isPinged ? 'pinged' : ''} ${way ? 'way' : ''}" style="border-left:4px solid ${esc(c)}">
     <div class="card-top"><strong><span class="jdot" style="background:${esc(c)}"></span>${esc(plate)}</strong><span class="badge ${s.isFull ? 'full' : 'open'}">${s.isFull ? 'Full' : `${s.count}/${s.max} seats taken`}</span></div>
     <div class="meta">Route: ${esc(routeLabel(jeeps[plate].route))}${d !== null ? ` · ${jeeps[plate]._est ? '≈ ' : ''}${d >= 1000 ? (d / 1000).toFixed(1) + ' km' : d + ' m'} ${how}` : ''}</div>
+    ${d !== null && !s.isFull ? `<div class="meta" style="color:var(--text);font-weight:700">${I('clock', 13)} ${esc(etaText(d, how, jeeps[plate].speed))}</div>` : ''}
     ${jeeps[plate]._est ? `<div style="margin-top:6px"><span class="badge est" title="No update received. The position is estimated from its last speed and direction.">≈ Estimated position · ${esc(estText(jeeps[plate]))}</span></div>` : ''}
     ${way ? `<div style="margin-top:6px"><span class="badge way">${I('navigation', 12)} Goes your way</span></div>` : ''}
     ${!way && routeKind(plate) === 'custom' ? '<div style="margin-top:6px"><span class="badge custom" title="The driver typed their own route, so we cannot tell if it goes your way">Driver\'s own route · not in route list</span></div>' : ''}
@@ -508,15 +526,28 @@ $('list').addEventListener('click', e => {
   else if (act === 'board') boardJeep(plate);
 });
 
+let wasNear = false;
+function arrivalAlert(plate) {          // buzz, beep and (if allowed) notify, once each time a jeepney comes within the geofence
+  try { navigator.vibrate && navigator.vibrate([250, 120, 250]); } catch {}
+  try {
+    const A = new (window.AudioContext || window.webkitAudioContext)(), t = A.currentTime;
+    [660, 880].forEach((f, i) => { const o = A.createOscillator(), g = A.createGain(); o.frequency.value = f; o.connect(g); g.connect(A.destination);
+      g.gain.setValueAtTime(.15, t + i * .18); g.gain.exponentialRampToValueAtTime(.001, t + i * .18 + .16); o.start(t + i * .18); o.stop(t + i * .18 + .17); });
+  } catch {}
+  try { if (window.Notification && Notification.permission === 'granted') new Notification('Jeepney nearby', { body: (plate ? plate + ' is' : 'A jeepney is') + ' within ' + NEAR_M + ' m. Look outside!', icon: '/favicon.png' }); } catch {}
+}
 function checkNearby() {
-  let near = false;
-  if (me && !boarded) for (const p in jeeps) if (visible(p) && hav(me, [jeeps[p].lat, jeeps[p].lon]) <= NEAR_M) near = true;
+  let near = false, who = '';
+  if (me && !boarded) for (const p in jeeps) if (visible(p) && hav(me, [jeeps[p].lat, jeeps[p].lon]) <= NEAR_M) { near = true; who = who || p; }
   $('nearby').style.display = near ? 'block' : 'none';
+  if (near && !wasNear) arrivalAlert(who);
+  wasNear = near;
 }
 
 /* ---------- my location (a 3D person with an arm raised) ---------- */
 function showMe() { if (me) m3d.upsert('person', 'me', { lat: me[0], lon: me[1], color: '#a3e635', label: 'You' }); }
 function setMe(lat, lon, fly) {
+  try { if (window.Notification && Notification.permission === 'default') Notification.requestPermission(); } catch {}   // lets us warn you when a jeepney is close
   me = [lat, lon];
   showMe();
   if (fly) m3d.flyTo(lat, lon, 16);
@@ -820,6 +851,35 @@ $('chat-new').onclick = () => {
   $('chat-msgs').innerHTML = GREETING;
 };
 let asking = false;
+
+/* ---------- voice for passengers: speak a question, hear the answer ---------- */
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let sayOn = false, rec = null;
+try { sayOn = localStorage.getItem('pp_say') === '1'; $('voice-lang').value = localStorage.getItem('pp_vlang') || 'en-PH'; } catch {}
+$('chat-say').classList.toggle('on', sayOn);
+$('voice-lang').onchange = () => { try { localStorage.setItem('pp_vlang', $('voice-lang').value); } catch {} };
+$('chat-say').onclick = () => {
+  sayOn = !sayOn; $('chat-say').classList.toggle('on', sayOn);
+  try { localStorage.setItem('pp_say', sayOn ? '1' : '0'); } catch {}
+  if (!sayOn && window.speechSynthesis) speechSynthesis.cancel();
+};
+function speak(text) {
+  if (!sayOn || !window.speechSynthesis) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(String(text).replace(/[*_#`]/g, '')); u.lang = $('voice-lang').value; u.rate = 1;
+  speechSynthesis.speak(u);
+}
+if (!SR) { $('chat-mic').style.display = 'none'; }
+$('chat-mic').onclick = () => {
+  if (rec) { rec.stop(); return; }
+  if (window.speechSynthesis) speechSynthesis.cancel();
+  rec = new SR(); rec.lang = $('voice-lang').value; rec.interimResults = false; rec.maxAlternatives = 1;
+  $('chat-mic').classList.add('on'); $('chat-input').placeholder = 'Listening…';
+  rec.onresult = e => { const t = e.results[0][0].transcript.trim(); if (t && !asking) { $('chat-input').value = ''; askAI(t); } };
+  rec.onerror = () => { $('chat-input').placeholder = 'Mic blocked or not heard. Type instead.'; };
+  rec.onend = () => { rec = null; $('chat-mic').classList.remove('on'); if ($('chat-input').placeholder === 'Listening…') $('chat-input').placeholder = 'Type or tap the mic'; };
+  try { rec.start(); } catch { rec = null; $('chat-mic').classList.remove('on'); }
+};
 $('chat-form').onsubmit = e => { e.preventDefault(); const t = $('chat-input').value.trim(); if (!t || asking) return; $('chat-input').value = ''; askAI(t); };
 $('chips').addEventListener('click', e => { const b = e.target.closest('button[data-q]'); if (b) askAI(b.dataset.q); });
 async function askAI(text) {
@@ -836,6 +896,7 @@ async function askAI(text) {
     if (data.needHistory) data = await post(true);
     const reply = data.reply || data.error || 'Something went wrong.';
     typing.textContent = reply;
+    if (data.reply) speak(reply);
     if (data.reply) memSynced = true;
     if (data.reply && !data.blocked) history.push({ role: 'user', content: text }, { role: 'assistant', content: reply, sig: data.sig });
     shown.push({ who: 'user', text }, { who: 'bot', text: reply });
