@@ -72,7 +72,7 @@ select option { background: var(--bg); color: var(--text); }
   content: ''; position: absolute; left: 0; right: 0; bottom: -7px; height: 7px; background: var(--livery) 0 0 / 28px 7px repeat-x;
   box-shadow: 0 3px 8px rgba(0,0,0,.3);
 }
-.brand #conn { margin-left: auto; box-shadow: 0 0 0 2px rgba(0,0,0,.3); }
+.brand #conn { margin-left: 0; box-shadow: 0 0 0 2px rgba(0,0,0,.3); }
 .brand .theme-toggle { margin-left: 0; color: var(--pearl); border: 1px solid rgba(255,255,255,.4); background: rgba(255,255,255,.12); box-shadow: none; }
 .brand .theme-toggle:hover { color: var(--gold); border-color: var(--gold); }
 
@@ -82,6 +82,7 @@ select option { background: var(--bg); color: var(--text); }
   background: url(/parapo-title.png) center / contain no-repeat; filter: drop-shadow(0 3px 5px rgba(0,0,0,.35));
 }
 .pp-word small { display: none; }
+.brand .pp-word { margin: 0 auto; }   /* centred between the seal and the status dot */
 
 /* ---------- glass panels ---------- */
 #sidebar, #chat, .cap {
