@@ -167,7 +167,7 @@ h2{margin:0 0 16px;font-size:22px;font-weight:600;letter-spacing:-.5px;display:f
     <div id="plan" aria-live="polite"></div>
   </div>
   <div id="explore"></div>
-  <div id="nearby" data-icon="alert" data-size="16">A jeepney is within 100 m. Look outside!</div>
+  <div id="nearby" data-icon="alert" data-size="16">A jeepney is within 350 m. Look outside!</div>
   <div id="list"></div>
   <div id="ride">
     <div class="meta">You are riding</div>
@@ -239,7 +239,7 @@ const plainLabel = s => String(s || '').replace(/^[^\p{L}\p{N}]+/u, '');   // ca
 const routeLabel = r => (typeof r === 'string' && r) ? r : (r ? 'Custom route' : 'Not set');
 const routeId = r => (typeof r === 'string') ? r.trim().toUpperCase() : '';
 const DEFAULT_VIEW = [6.9273, 122.0588];
-const NEAR_M = 100;
+const NEAR_M = 350;
 const PLAN_COLORS = ['#38bdf8', '#c084fc', '#fb923c', '#f472b6', '#facc15'];
 const hav = PP3D.hav;
 const fmtDist = PP3D.fmtDist;
