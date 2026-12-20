@@ -4,8 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>PARA-PO RFID</title>
+<link rel="icon" type="image/png" href="/favicon.png">
+<meta name="theme-color" content="#b02a1f">
+<link rel="preload" href="/fonts/alfa-slab-one-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/figtree-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#121212;--panel:rgba(30,30,30,.88);--card:#1e1e1e;--line:#333;--text:#fff;--dim:#a0a0a0;--green:#a3e635;--red:#ef4444;--amber:#fbbf24;--blue:#38bdf8}
 *{box-sizing:border-box}
@@ -69,7 +72,7 @@ h2{margin:0 0 16px;font-size:22px;font-weight:600;letter-spacing:-.5px;display:f
 <body>
 <div id="toasts" aria-live="polite"></div>
 <div id="sidebar">
-  <h2><span id="conn" title="Connecting"></span>PARA-PO RFID<button id="theme-toggle" class="theme-toggle" type="button"></button></h2>
+  <h2 class="brand" style="--pad:24px"><span class="pp-seal"><i class="pp-mark"></i></span><span class="pp-word">PARA-PO!<small>RFID and SMS (laptop only)</small></span><span id="conn" title="Connecting"></span><button id="theme-toggle" class="theme-toggle" type="button"></button></h2>
   <div class="reader" id="reader" data-state="idle">
     <div class="pad">
       <span class="ring"></span><span class="ring r2"></span><span class="ring r3"></span>

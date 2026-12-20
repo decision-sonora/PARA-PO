@@ -1,0 +1,253 @@
+/* PARA-PO shared theme: Filipino fiesta look.
+   Load AFTER each page's own <style> block:  <link rel="stylesheet" href="/theme.css">
+
+   Vocabulary
+     narra    deep red-brown wood (dark theme surfaces, outlines)
+     capiz    pearl shell: the window lattice texture and the light theme
+     banderitas  the paper bunting along the top of the passenger page, and the pennant edge of the title ribbon
+     yakan    the zigzag weave band (chat header, loading bar)
+   Dark is the default. Light is applied by html[data-theme="light"].
+   To change the look, edit the variables in the first two blocks. */
+
+@font-face { font-family: 'Alfa Slab One'; src: url(/fonts/alfa-slab-one-latin-400-normal.woff2) format('woff2'); font-weight: 400; font-display: swap; }
+@font-face { font-family: 'Figtree'; src: url(/fonts/figtree-latin-wght-normal.woff2) format('woff2'); font-weight: 300 900; font-display: swap; }
+
+:root {
+  --font-ui: 'Figtree', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-sign: 'Alfa Slab One', 'Rockwell', Georgia, serif;
+  --gold: #f2b63d; --gold-deep: #c98e12; --pearl: #f3ecda; --narra: #5a2616;
+  --band: #b02a1f;                      /* ribbon red */
+  --accent: #f2b63d; --accent-ink: #2a1306;
+}
+html, html[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #170d09; --panel: rgba(38,22,15,.93); --card: #2d1b13; --card2: #432618; --line: #6a4430;
+  --text: #f8eed9; --dim: #c9ad90;
+  --green: #a6cf4a; --red: #ee5a48; --amber: #f2b63d; --blue: #5cc0d2;
+  --edge: #0b0503; --lat: rgba(246,205,140,.055);
+}
+html[data-theme="light"] {
+  color-scheme: light;
+  --bg: #e8ebe1; --panel: rgba(245,247,240,.95); --card: #ffffff; --card2: #f1eee3; --line: #c8bda5;
+  --text: #2a160c; --dim: #6e5847;
+  --green: #4d7a18; --red: #b02a1f; --amber: #9a5f00; --blue: #12697a;
+  --edge: #2a160c; --lat: rgba(90,38,22,.085);
+}
+
+body { font-family: var(--font-ui); }
+input, select, button { font-family: var(--font-ui); }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+/* ---------- logo seal: a sunburst medal with the PARA-PO pin cut out in pearl ---------- */
+.pp-seal {
+  --s: 46px; width: var(--s); height: var(--s); flex: none; position: relative; display: grid; place-items: center; border-radius: 50%;
+  background: repeating-conic-gradient(var(--gold) 0 7.5deg, var(--gold-deep) 7.5deg 15deg);
+  box-shadow: 0 0 0 2px var(--edge), 0 3px 0 2px var(--edge);
+}
+.pp-seal::before { content: ''; position: absolute; inset: 11%; border-radius: 50%; background: var(--narra); box-shadow: 0 0 0 2px var(--edge); }
+.pp-mark {
+  position: relative; display: block; width: 64%; height: 64%; background: var(--pearl);
+  -webkit-mask: url(/logo.png) center / contain no-repeat; mask: url(/logo.png) center / contain no-repeat;
+}
+
+/* ---------- title ribbon with a fiesta pennant edge (used as the page <h2 class="brand">) ---------- */
+.brand {
+  position: relative; display: flex; align-items: center; gap: 12px; color: var(--pearl); background: var(--band);
+  margin: calc(-1 * var(--pad, 24px)) calc(-1 * var(--pad, 24px)) 26px !important;
+  padding: 16px var(--pad, 24px) 15px; font-weight: 400; letter-spacing: 0;
+}
+.brand::after {
+  content: ''; position: absolute; left: 0; right: 0; bottom: -11px; height: 11px; background: var(--band);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='11'%3E%3Cpolygon points='0,0 22,0 11,11'/%3E%3C/svg%3E") repeat-x;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='11'%3E%3Cpolygon points='0,0 22,0 11,11'/%3E%3C/svg%3E") repeat-x;
+}
+.pp-word { display: flex; flex-direction: column; min-width: 0; font-family: var(--font-sign); font-size: 25px; line-height: 1; letter-spacing: .4px; text-shadow: 2px 2px 0 rgba(0,0,0,.35); }
+.pp-word small { margin-top: 5px; font: 600 11.5px/1.2 var(--font-ui); letter-spacing: .1px; text-shadow: none; color: #ffe0b8; }
+.brand #conn { margin-left: auto; box-shadow: 0 0 0 2px rgba(0,0,0,.35); }
+.brand .theme-toggle { margin-left: 0; color: var(--pearl); border: 2px solid rgba(255,255,255,.55); background: rgba(0,0,0,.18); }
+.brand .theme-toggle:hover { color: var(--gold); border-color: var(--gold); }
+
+/* ---------- panels: capiz window lattice inside a narra frame ---------- */
+#sidebar, #chat, .cap {
+  background-color: var(--panel);
+  background-image: linear-gradient(var(--lat) 2px, transparent 2px), linear-gradient(90deg, var(--lat) 2px, transparent 2px);
+  background-size: 30px 30px;
+  border: 3px solid var(--line);
+  box-shadow: 0 0 0 2px var(--edge), 0 16px 36px rgba(0,0,0,.42), inset 0 0 0 2px rgba(242,182,61,.22);
+}
+#sidebar { border-radius: 20px; }
+#sidebar::-webkit-scrollbar-thumb, ::-webkit-scrollbar-thumb { background: var(--line); border-radius: 10px; }
+.cap { border-radius: 18px; }
+html[data-theme="light"] #sidebar, html[data-theme="light"] #chat { box-shadow: 0 0 0 2px var(--edge), 0 14px 30px rgba(42,22,12,.22), inset 0 0 0 2px rgba(201,142,18,.3); }
+
+/* ---------- banderitas: paper bunting along the top of the passenger page ---------- */
+html.bunting body::before {
+  content: ''; position: fixed; z-index: 1500; top: 0; left: 0; right: 0; height: 22px; pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='112' height='22'%3E%3Crect width='112' height='2.5' fill='%235a2616'/%3E%3Cg stroke='%230b0503' stroke-width='1.2' stroke-linejoin='round'%3E%3Cpolygon points='3,2.5 25,2.5 14,20' fill='%23ee5a48'/%3E%3Cpolygon points='31,2.5 53,2.5 42,20' fill='%23f2b63d'/%3E%3Cpolygon points='59,2.5 81,2.5 70,20' fill='%2338a9bd'/%3E%3Cpolygon points='87,2.5 109,2.5 98,20' fill='%2392bb3c'/%3E%3C/g%3E%3C/svg%3E") repeat-x top left;
+  filter: drop-shadow(0 2px 2px rgba(0,0,0,.35));
+}
+html.bunting #sidebar { top: 36px; }
+
+/* ---------- buttons: sticker style with a hard print shadow ---------- */
+.btn {
+  background: var(--card2); color: var(--text); border: 2px solid var(--edge); border-radius: 11px;
+  box-shadow: 0 3px 0 var(--edge); font-weight: 700; transition: transform .08s, box-shadow .08s, filter .15s;
+}
+.btn:hover:not(:disabled) { background: var(--card2); border-color: var(--edge); filter: brightness(1.14); }
+.btn:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 1px 0 var(--edge); }
+.btn:disabled { opacity: .5; box-shadow: none; }
+.btn.solid, .btn.go, .go, #ack { background: var(--accent); color: var(--accent-ink); border: 2px solid var(--edge); }
+.btn.solid:hover:not(:disabled), .btn.go:hover { background: var(--accent); filter: brightness(1.08); }
+.go, #ack { box-shadow: 0 4px 0 var(--edge); font-weight: 800; }
+.btn.green { color: var(--green); border-color: var(--edge); }
+.btn.red { color: var(--red); border-color: var(--edge); }
+.btn.warn { background: var(--card2); color: var(--red); border-color: var(--edge); }
+.btn.active, .btn.on { background: var(--accent); color: var(--accent-ink); box-shadow: 0 3px 0 var(--edge); }
+.btn.on.pass { background: var(--red); color: #fff; }
+#disembark { background: var(--red); color: #fff; border: 2px solid var(--edge); }
+#dest-btn { color: var(--blue); }
+#explore-btn { color: var(--amber); }
+html[data-theme="light"] #explore-btn { color: #7a4a00; }
+.link { color: var(--accent); }
+html[data-theme="light"] .link { color: var(--blue); }
+
+/* ---------- inputs ---------- */
+input, select, #chat-input { background: var(--card); color: var(--text); border: 2px solid var(--line); border-radius: 10px; }
+input:focus, select:focus, #chat-input:focus { border-color: var(--accent); }
+input::placeholder { color: var(--dim); opacity: .85; }
+.search-form input { background: var(--card); border: 2px solid var(--edge); border-right: none; border-radius: 11px 0 0 11px; }
+.search-form .btn { border-radius: 0 11px 11px 0; }
+#dest-input { border-color: var(--edge); }
+.toggle input { accent-color: var(--accent); }
+
+/* ---------- chips, badges, cards ---------- */
+.chip { background: var(--card2); color: var(--text); border: 2px solid var(--edge); box-shadow: 0 2px 0 var(--edge); }
+.chip:hover { background: var(--card2); filter: brightness(1.12); }
+.chip.on { background: var(--accent); color: var(--accent-ink); border-color: var(--edge); }
+#top .chip { backdrop-filter: none; background: var(--card); }
+.badge { border-radius: 6px; background: transparent; border: 1.5px solid currentColor; }
+.badge.open, .badge { color: var(--green); }
+.badge.full { color: var(--red); background: transparent; }
+.badge.way { color: var(--blue); background: transparent; }
+.badge.custom, .badge.ping { color: var(--amber); background: transparent; }
+.badge.est { color: var(--amber); background: transparent; border-style: dashed; }
+html[data-theme="light"] .badge.custom, html[data-theme="light"] .badge.ping, html[data-theme="light"] .badge.est { color: #8a5400; }
+
+.card, .item { background: var(--card); border: 2px solid var(--line); border-radius: 14px; box-shadow: 0 3px 0 rgba(0,0,0,.22); }
+.card.pinged { border-color: var(--green); }
+.card.way { border-color: var(--blue); }
+.item.alerting { border-color: var(--red); }
+/* the plate number looks like a painted jeepney plate */
+.card-top strong {
+  display: inline-flex; align-items: center; font: 400 14px/1 var(--font-sign); letter-spacing: 1px; color: #2a160c; background: var(--pearl);
+  border: 2px solid var(--edge); border-radius: 7px; padding: 4px 9px 4px 7px; box-shadow: 0 2px 0 var(--edge);
+}
+.card-top strong .jdot { margin-right: 7px; box-shadow: 0 0 0 1.5px var(--edge); }
+.list-head, h3 { color: var(--dim); font-weight: 800; }
+.meta, .hint, label, .count-row .lbl { color: var(--dim); }
+.empty, .none { color: var(--dim); }
+.tips { background: rgba(242,182,61,.12); border: 2px dashed var(--amber); color: var(--text); }
+.tips b, .plan b { color: var(--text); }
+.place .tip { color: var(--dim); }
+.plan { background: rgba(92,192,210,.1); border: 2px solid var(--blue); }
+html[data-theme="light"] .plan { background: rgba(18,105,122,.07); }
+.plan .rt { border-top-color: var(--line); }
+.plan .note { color: var(--dim); }
+.routebar { border: 2px solid var(--line); background: rgba(0,0,0,.12); }
+.rb-track { background: rgba(0,0,0,.28); border: 1.5px solid var(--edge); height: 10px; }
+#rb-fill, .routebar.busy #rb-fill {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='10'%3E%3Crect width='16' height='10' fill='%23b02a1f'/%3E%3Cpath d='M0 10 8 0 16 10Z' fill='%23f2b63d'/%3E%3C/svg%3E");
+  background-size: 16px 10px; border-radius: 0; animation: none;
+}
+.rb-top b { color: var(--accent); }
+html[data-theme="light"] .rb-top b { color: var(--band); }
+#nearby { background: rgba(238,90,72,.14); color: var(--red); border: 2px solid var(--red); }
+#netbar { background: var(--card); border: 2px dashed var(--amber); color: var(--amber); }
+html[data-theme="light"] #netbar { color: #8a5400; }
+#ride .big { font-family: var(--font-sign); font-weight: 400; letter-spacing: .5px; }
+#conn { box-shadow: none; }
+
+/* ---------- assistant ---------- */
+#chat { border-radius: 18px; overflow: hidden; }
+#chat::before {                          /* yakan weave band */
+  content: ''; display: block; height: 10px; flex: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='10'%3E%3Crect width='24' height='10' fill='%23b02a1f'/%3E%3Cpath d='M0 10 12 0 24 10Z' fill='%23f2b63d'/%3E%3Cpath d='M6 10 12 4 18 10Z' fill='%23b02a1f'/%3E%3Ccircle cx='12' cy='8' r='1.2' fill='%23f3ecda'/%3E%3C/svg%3E") repeat-x;
+}
+#chat-head { background: var(--band); color: var(--pearl); border-bottom: 2px solid var(--edge); font-family: var(--font-sign); font-weight: 400; letter-spacing: .3px; }
+#chat-head span .ic, #chat-head .ic { color: var(--gold); }
+#chat-head button, #chat-new { color: var(--pearl) !important; border-color: rgba(255,255,255,.5) !important; }
+#chat-msgs { background: transparent; }
+#chat-form, #chips { background: rgba(0,0,0,.14); border-top: 2px solid var(--line); }
+.msg.bot { background: var(--card2); color: var(--text); border: 1.5px solid var(--line); }
+.msg.user { background: var(--accent); color: var(--accent-ink); border: 1.5px solid var(--edge); }
+#chat-toggle { background: var(--accent); color: var(--accent-ink); border: 2px solid var(--edge); box-shadow: 0 4px 0 var(--edge), 0 12px 22px rgba(0,0,0,.4); }
+.toast { background: var(--card); color: var(--text); border: 2px solid var(--edge); border-left: 7px solid var(--accent); }
+.toast.err { border-left-color: var(--red); }
+.pin-badge, .board-pin .tag { background: var(--card); border: 2px solid var(--edge); color: var(--accent); }
+
+/* ---------- theme toggle ---------- */
+.theme-toggle { color: var(--text); border: 2px solid var(--edge); background: var(--card2); box-shadow: 0 2px 0 var(--edge); }
+.theme-toggle:hover { border-color: var(--edge); color: var(--accent); }
+#top .theme-toggle { background: var(--card2); }
+
+/* ---------- jeepney colours (colour comes from the server as --jc) ---------- */
+.jeep-name { color: var(--jc, #a6cf4a); border: 1px solid var(--jc, #a6cf4a); background: rgba(0,0,0,.8); }
+.jeep-name.full { color: #fff; background: #ef4444; border-color: #ef4444; }
+.jeep-badge, .jeep-badge.full { background: var(--jc, #a6cf4a); color: #0b0b0b; }
+.jeep-badge.full { box-shadow: 0 0 0 3px #ef4444, 0 3px 10px rgba(0,0,0,.55); }
+.jdot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 8px; flex-shrink: 0; }
+.pp-jeep-pin { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font-size: 20px; background: rgba(0,0,0,.6); border: 3px solid var(--jc, #a6cf4a); box-shadow: 0 0 10px var(--jc, #a6cf4a); }
+
+/* ---------- driver page ---------- */
+#login { background-color: var(--bg); background-image: linear-gradient(var(--lat) 2px, transparent 2px), linear-gradient(90deg, var(--lat) 2px, transparent 2px); background-size: 30px 30px; }
+#login h1 { font-family: var(--font-sign); font-weight: 400; letter-spacing: .3px; }
+.login-brand { display: flex; align-items: center; gap: 14px; margin-bottom: 18px; color: var(--text); }
+.login-brand .pp-seal { --s: 62px; }
+.login-brand .pp-word { color: var(--text); text-shadow: 2px 2px 0 var(--band); font-size: 30px; }
+.login-brand .pp-word small { color: var(--dim); }
+#login-err, #alert { color: var(--red); }
+#alert { background: rgba(238,90,72,.14); border: 2px solid var(--red); }
+.stepper button { background: var(--accent); color: var(--accent-ink); border: 2px solid var(--edge); box-shadow: 0 3px 0 var(--edge); font-weight: 800; }
+.stepper button:active { background: var(--accent); transform: translateY(2px); box-shadow: 0 1px 0 var(--edge); }
+#count { font-family: var(--font-sign); font-weight: 400; }
+#full-btn { border: 2px solid var(--edge); box-shadow: 0 3px 0 var(--edge); }
+#full-btn.open { background: var(--green); color: #14230a; }
+#full-btn.full { background: var(--red); color: #fff; }
+#end { background: transparent; color: var(--dim); border: 2px solid var(--line); }
+#err { background: rgba(242,182,61,.14); border: 2px solid var(--amber); color: var(--text); }
+#map { background: var(--card); }
+
+/* ---------- loading screen (built by theme.js) ---------- */
+#pp-loader {
+  position: fixed; inset: 0; z-index: 99999; display: grid; place-items: center; overflow: hidden; color: var(--pearl);
+  background: radial-gradient(circle at 50% 44%, #7a3018 0%, #3a170d 48%, #170d09 100%);
+  transition: opacity .38s ease, transform .38s ease;
+}
+#pp-loader::before { content: ''; position: absolute; inset: -50%; background: repeating-conic-gradient(from 0deg at 50% 50%, rgba(242,182,61,.075) 0 6deg, transparent 6deg 12deg); }
+#pp-loader::after { content: ''; position: absolute; inset: 0; background-image: linear-gradient(rgba(246,205,140,.05) 2px, transparent 2px), linear-gradient(90deg, rgba(246,205,140,.05) 2px, transparent 2px); background-size: 34px 34px; }
+#pp-loader.out { opacity: 0; transform: scale(1.04); pointer-events: none; }
+.pl-center { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 24px; }
+.pl-seal { --s: 104px; animation: plDrop .8s cubic-bezier(.3,.7,.3,1) both; }
+.pl-word { font-family: var(--font-sign); font-size: 38px; letter-spacing: 1px; line-height: 1; text-shadow: 3px 3px 0 #b02a1f, 3px 3px 0 1px #0b0503; animation: plIn .5s .35s both; }
+.pl-band { width: min(220px, 60vw); height: 12px; border: 2px solid #0b0503; border-radius: 3px; background: rgba(0,0,0,.35); overflow: hidden; animation: plIn .4s .45s both; }
+.pl-band i { display: block; height: 100%; width: 0; animation: plFill 1.15s .35s cubic-bezier(.45,.1,.2,1) forwards;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='10'%3E%3Crect width='16' height='10' fill='%23b02a1f'/%3E%3Cpath d='M0 10 8 0 16 10Z' fill='%23f2b63d'/%3E%3C/svg%3E") 0 0 / 16px 10px; }
+.pl-say { font: 700 14px/1 var(--font-ui); letter-spacing: .3px; color: #ffe0b8; animation: plIn .4s .6s both; }
+@keyframes plDrop { 0% { transform: translateY(-140px) scale(.85); opacity: 0; } 55% { transform: translateY(0); opacity: 1; } 72% { transform: translateY(-16px); } 88% { transform: translateY(0); } 94% { transform: translateY(-4px); } 100% { transform: translateY(0); } }
+@keyframes plIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes plFill { to { width: 100%; } }
+@media (prefers-reduced-motion: reduce) {
+  #pp-loader, #pp-loader * { animation: none !important; transition: none !important; }
+  .pl-band i { width: 100%; }
+}
+
+/* ---------- touch-ups ---------- */
+.theme-toggle { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; cursor: pointer; padding: 0; flex-shrink: 0; pointer-events: auto; }
+.search-form input { box-shadow: 0 3px 0 var(--edge); }
+#dest-btn, #explore-btn { border-color: var(--edge); }
+#dest-input { border-color: var(--edge); }
+select, input[type=password], input[type=number] { background: var(--card); color: var(--text); border: 2px solid var(--line); }
+html.bunting .maplibregl-ctrl-top-right { margin-top: 24px; }
+.card > .btn { width: calc(50% - 8px); }
+.card > .btn { vertical-align: top; }
+#count { white-space: nowrap; font-size: 27px; min-width: 104px; }
