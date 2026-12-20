@@ -11,15 +11,17 @@
 
 @font-face { font-family: 'Alfa Slab One'; src: url(/fonts/alfa-slab-one-latin-400-normal.woff2) format('woff2'); font-weight: 400; font-display: swap; }
 @font-face { font-family: 'Figtree'; src: url(/fonts/figtree-latin-wght-normal.woff2) format('woff2'); font-weight: 300 900; font-display: swap; }
+@font-face { font-family: 'Bebas Neue'; src: url(/fonts/bebas-neue-latin-400-normal.woff2) format('woff2'); font-weight: 400; font-display: swap; }
 
 :root {
   --font-ui: 'Figtree', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-sign: 'Alfa Slab One', 'Rockwell', Georgia, serif;
+  --font-tall: 'Bebas Neue', 'Oswald', 'Arial Narrow', Impact, sans-serif;
   --gold: #f2b63d; --gold-deep: #c98e12; --pearl: #f3ecda; --narra: #5a2616; --teal: #1f9aa8;
   --band: #b02a1f;                      /* jeepney red */
   --accent: #f2b63d; --accent-ink: #2a1306;
   --livery: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='6'%3E%3Crect width='28' height='6' fill='%23b02a1f'/%3E%3Cpolygon points='14,.4 17.6,3 14,5.6 10.4,3' fill='%23f2b63d'/%3E%3Cpolygon points='0,.4 3.4,3 0,5.6' fill='%231f9aa8'/%3E%3Cpolygon points='28,.4 24.6,3 28,5.6' fill='%231f9aa8'/%3E%3C/svg%3E");
-  --jeep: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 26'%3E%3Cpath fill-rule='evenodd' d='M2 21V13.2c0-1.2.7-2.2 1.8-2.6L9 8.6 12.2 3h30.6l5 5.6 11.2 1.9c2 .3 3 1.8 3 3.7V21h-5.5a5.5 5.5 0 0 0-11 0H19.5a5.5 5.5 0 0 0-11 0ZM13 6.5h11v5H13ZM26 6.5h11v5H26ZM39 6.5h5.5v5H39Z'/%3E%3Ccircle cx='14' cy='21' r='4'/%3E%3Ccircle cx='50' cy='21' r='4'/%3E%3C/svg%3E");
+  --jeep: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 34'%3E%3Cpath fill-rule='evenodd' d='M5 28V9Q5 6 8 6H52Q55 6 55.6 8.5L57 17H70Q74 17 75 20V28H68.5a6.5 6.5 0 0 0-13 0H23.5a6.5 6.5 0 0 0-13 0ZM9 10.5h12v8H9ZM24 10.5h12v8H24ZM39 10.5h12v8H39ZM11 4.2h1.6V6H11ZM29 4.2h1.6V6H29ZM47 4.2h1.6V6H47ZM9 2.6h42v1.6H9ZM67 17 69 12.4 71 15 70 17Z'/%3E%3Ccircle cx='62' cy='28' r='5'/%3E%3Ccircle cx='17' cy='28' r='5'/%3E%3C/svg%3E");
 }
 html, html[data-theme="dark"] {
   color-scheme: dark;
@@ -54,30 +56,30 @@ select option { background: var(--bg); color: var(--text); }
   position: relative; display: block; width: 64%; height: 64%; background: var(--pearl);
   -webkit-mask: url(/logo.png) center / contain no-repeat; mask: url(/logo.png) center / contain no-repeat;
 }
-.brand .pp-seal, .login-brand .pp-seal { box-shadow: 0 0 0 1.5px rgba(0,0,0,.55), 0 4px 10px rgba(0,0,0,.35); }
 
-/* ---------- title bar: glass-red, jeepney livery stripe underneath, a little jeepney driving along it ---------- */
+
+/* ---------- title bar: a pearl signboard with the PARA-PO sign lettering, jeepney livery stripe underneath ---------- */
 .brand {
-  position: relative; display: flex; align-items: center; gap: 12px; color: var(--pearl);
-  background: linear-gradient(135deg, rgba(196,50,37,.96), rgba(130,28,20,.96));
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.22);
+  position: relative; display: flex; align-items: center; gap: 12px; color: #b5403a;
+  background: linear-gradient(180deg, #fffdf6, #f1e8d2); box-shadow: inset 0 -1px 0 rgba(90,38,22,.15);
   margin: calc(-1 * var(--pad, 24px)) calc(-1 * var(--pad, 24px)) 26px !important;
   padding: 16px var(--pad, 24px) 15px; font-weight: 400; letter-spacing: 0;
-}
-.brand::before {
-  content: ''; position: absolute; right: 96px; bottom: 8px; width: 58px; height: 24px; pointer-events: none; background: var(--gold); opacity: .3;
-  -webkit-mask: var(--jeep) center / contain no-repeat; mask: var(--jeep) center / contain no-repeat;
 }
 .brand::after {
   content: ''; position: absolute; left: 0; right: 0; bottom: -7px; height: 7px; background: var(--livery) 0 0 / 28px 7px repeat-x;
   box-shadow: 0 3px 8px rgba(0,0,0,.3);
 }
-.pp-word { display: flex; flex-direction: column; min-width: 0; font-family: var(--font-sign); font-size: 25px; line-height: 1; letter-spacing: .4px;
-  text-shadow: 1px 1px 0 #6b1812, 2px 2px 0 #6b1812, 3px 3px 6px rgba(0,0,0,.35); }
-.pp-word small { margin-top: 6px; font: 600 11.5px/1.2 var(--font-ui); letter-spacing: .1px; text-shadow: none; color: #ffe0b8; }
-.brand #conn { margin-left: auto; box-shadow: 0 0 0 2px rgba(0,0,0,.3); }
-.brand .theme-toggle { margin-left: 0; color: var(--pearl); border: 1px solid rgba(255,255,255,.4); background: rgba(255,255,255,.12); box-shadow: none; }
-.brand .theme-toggle:hover { color: var(--gold); border-color: var(--gold); }
+/* sign lettering: red letters with a dark and a light grey extrusion; a tall condensed pink line under it */
+.pp-word {
+  display: flex; flex-direction: column; min-width: 0; font-family: var(--font-sign); font-size: 29px; line-height: 1; letter-spacing: .6px; color: #b5403a;
+  text-shadow: 1px 1px 0 #5c5c5c, 2px 2px 0 #5c5c5c, 3px 3px 0 #b3b3b3, 4px 4px 0 #b3b3b3, 5px 5px 0 #b3b3b3;
+}
+.pp-word small {
+  margin-top: 9px; font: 400 16px/1 var(--font-tall); letter-spacing: .9px; text-transform: uppercase; text-shadow: none; color: #ec8480;
+}
+.brand #conn { margin-left: auto; box-shadow: 0 0 0 2px rgba(90,38,22,.35); }
+.brand .theme-toggle { margin-left: 0; color: #b5403a; border: 1px solid rgba(181,64,58,.45); background: rgba(181,64,58,.08); box-shadow: none; }
+.brand .theme-toggle:hover { color: #7d1b13; border-color: #b5403a; }
 
 /* ---------- glass panels ---------- */
 #sidebar, #chat, .cap {
@@ -225,8 +227,7 @@ html[data-theme="light"] #netbar { color: #8a5400; }
 #login h1 { font-family: var(--font-sign); font-weight: 400; letter-spacing: .3px; }
 .login-brand { display: flex; align-items: center; gap: 14px; margin-bottom: 18px; color: var(--text); }
 .login-brand .pp-seal { --s: 62px; }
-.login-brand .pp-word { color: var(--text); text-shadow: 1px 1px 0 var(--band), 2px 2px 0 var(--band), 3px 3px 6px rgba(0,0,0,.3); font-size: 30px; }
-.login-brand .pp-word small { color: var(--dim); }
+.login-brand .pp-word { font-size: 32px; }
 #login-err, #alert { color: var(--red); }
 #alert { background: rgba(238,90,72,.14); border: 1px solid var(--red); border-radius: 14px; }
 .stepper button { background: linear-gradient(180deg, #f8cb62, #e8a41f); color: var(--accent-ink); border: 1px solid rgba(255,255,255,.35); box-shadow: 0 6px 14px rgba(232,164,31,.25); font-weight: 800; }
